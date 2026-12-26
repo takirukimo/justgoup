@@ -56,7 +56,7 @@ const BLACK = '#0E0E0E';
 const VARIANTS = {
   pink: { body: PINK, ink: WHITE, marker: BLACK, shadow: '#2a0a10', even: 0.6, level: 1.05, sheen: 0.0125, gloss: 1, edge: 0.06 },
   white: { body: WHITE, ink: PINK, marker: BLACK, shadow: '#101010', even: 0.4, level: 0.88, sheen: 0.01, gloss: 0.7, edge: 0.34 },
-  black: { body: BLACK, ink: PINK, marker: BLACK, shadow: '#000000', even: 0.6, level: 1.05, sheen: 0.009, gloss: 0.62, edge: 0 },
+  black: { body: BLACK, ink: WHITE, marker: BLACK, shadow: '#000000', even: 0.6, level: 1.05, sheen: 0.009, gloss: 0.62, edge: 0 },
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -484,18 +484,12 @@ function drawSheet(canvas, { number, variant }) {
   };
 
   ctx.setTransform(px, 0, 0, px, 0, 0);
-  const black = variant === 'black';
-
   // Front: mark, wordmark top to bottom, contents.
   paths(MARK_PATHS, MARK_BOX, front, Y(12.75), 1.32);
-  paths(WORD_PATHS, WORD_BOX, front, Y(black ? 7.55 : 7.95), black ? 7.9 : 7.3, Math.PI / 2);
-  if (!black) text('Liquid chalk\u2002100 ml', front, Y(3.36), 0.25, 600, 'center');
+  paths(WORD_PATHS, WORD_BOX, front, Y(7.95), 7.3, Math.PI / 2);
+  text('Liquid chalk\u2002100 ml', front, Y(3.36), 0.25, 600, 'center');
 
   // Back.
-  if (black) {
-    paths(MARK_PATHS, MARK_BOX, back, Y(12.75), 1.32);
-    return;
-  }
   const w = 3.3;
   const left = back - w / 2;
   const base = Y(8.2); // baseline of the second line
@@ -723,7 +717,7 @@ function createStage(canvas, o) {
   shadow.renderOrder = -1;
   scene.add(shadow);
 
-  const st = { number: o.number, variant: VARIANTS[o.variant] ? o.variant : 'pink', pxPerCm: 40 };
+  const st = { number: o.number, variant: VARIANTS[o.variant] ? o.variant : 'black', pxPerCm: 40 };
 
   const redraw = () => {
     drawSheet(sheetCanvas, st);
@@ -831,10 +825,10 @@ function loadFont() {
  * @param {boolean} [options.interactive=true] horizontal drag with inertia, left/right arrow keys
  * @param {number} [options.tilt=0]            lean in the picture plane in radians, positive = to the right
  * @param {number} [options.fit=0.86]          share of the host (height or width, whichever is tighter) the tube fills
- * @param {'pink'|'white'|'black'} [options.variant='pink']
+ * @param {'pink'|'white'|'black'} [options.variant='black']
  */
 export function mountTube(host, options = {}) {
-  const o = { number: 17, autoRotate: true, angle: 0, interactive: true, tilt: 0, fit: 0.86, variant: 'pink', ...options };
+  const o = { number: 17, autoRotate: true, angle: 0, interactive: true, tilt: 0, fit: 0.86, variant: 'black', ...options };
   const idle = { setNumber() {}, setAngle() {}, setAutoRotate() {}, setVariant() {}, render() {}, dispose() {} };
   if (!host) return idle;
 
@@ -869,7 +863,7 @@ export function mountTube(host, options = {}) {
   };
   if (!host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby')) {
     attr('role', 'img');
-    attr('aria-label', o.variant === 'black' ? 'CHIRAL SPORTS Bockig' : 'CHIRAL SPORTS Edition 00, 100 ml');
+    attr('aria-label', 'CHIRAL SPORTS Edition 00, 100 ml');
   }
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1129,7 +1123,7 @@ export function tubeSnapshot(opts = {}, w = 600, h = 1000) {
     const ss = Math.max(1, Math.min(2, 4096 / Math.max(w, h)));
     let stage;
     try {
-      const o = { number: 17, angle: 0, tilt: 0, fit: 0.86, variant: 'pink', ...opts };
+      const o = { number: 17, angle: 0, tilt: 0, fit: 0.86, variant: 'black', ...opts };
       stage = createStage(canvas, { ...o, sheet: Math.max(w, h) > 700 ? 3072 : 2048 });
       stage.resize(w, h, ss);
       stage.setAngle(o.angle || 0);
