@@ -54,7 +54,7 @@ main:focus-visible, h1:focus-visible { outline: none; }
 .top[data-tone=pink] { background: var(--pink); color: var(--white); }
 .top[data-tone=black] { background: var(--ink); color: var(--white); }
 .logo { display: flex; align-items: center; min-height: 44px; margin-right: auto; }
-.logo svg { width: 178px; height: auto; aspect-ratio: 897.49 / 148; }
+.logo svg { width: 178px; height: auto; aspect-ratio: 911.14 / 71.9; }
 .top .nav, .top .langs { display: none; }
 .langs { display: flex; flex-wrap: wrap; gap: 0 8px; }
 .langs button { min-height: 44px; min-width: 44px; font-weight: 500; text-align: left; }
@@ -220,19 +220,15 @@ details p { padding-bottom: 18px; max-width: 60ch; }
 .about-top { background: var(--pink); color: var(--white); padding: calc(var(--top) + 26px) var(--g) 64px; }
 .about-top h1 { font-size: clamp(52px, 15.5vw, 100px); line-height: .94; padding-bottom: 26px; }
 :lang(zh) .about-top h1, :lang(ko) .about-top h1 { font-size: clamp(44px, 12vw, 88px); line-height: 1.12; }
+.about-pair figcaption { padding: 12px var(--g) 0; }
 .about-pair > div { padding: 40px var(--g) 64px; }
 .about-pair h2 { padding-bottom: 18px; }
 .about-pair p { font-size: 20px; line-height: 1.45; padding-bottom: 14px; }
 .about-mark { padding: 8px var(--g) 64px; }
 .about-mark .big { padding-top: 16px; }
-.build { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 20px; padding-top: 40px; }
-.build li { display: flex; flex-direction: column; justify-content: end; gap: 12px; font-weight: 500; }
-.build svg { width: 100%; height: 34vw; max-height: 200px; overflow: hidden; }
-.logos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.logos > div { aspect-ratio: 1; display: grid; place-items: center; }
-.logos svg { width: 56%; height: 56%; }
-.logos .long { grid-column: span 2; aspect-ratio: 5 / 2; }
-.logos .long svg { width: 78%; height: auto; aspect-ratio: 897.49 / 148; }
+.build { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; padding-top: 40px; }
+.build li { display: flex; flex-direction: column; justify-content: start; gap: 12px; font-weight: 500; }
+.build svg { width: 100%; height: 24vw; max-height: 200px; overflow: hidden; }
 .on-ink { background: var(--ink); color: var(--white); } .on-pink { background: var(--pink); color: var(--white); } .on-white { background: var(--white); color: var(--ink); }
 
 /* ---------------------------------------------------------------- stories */
@@ -314,13 +310,12 @@ dialog::backdrop { background: rgb(14 14 14 / .5); }
   .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .real { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } .real h2 { grid-column: span 2; }
   .real img { aspect-ratio: 5 / 6; object-fit: cover; }
-  .build { grid-template-columns: repeat(4, minmax(0, 1fr)); } .build svg { height: 20vw; }
+  .build svg { height: 20vw; }
 }
 @media (max-width: 899px) and (min-aspect-ratio: 1/1) {
   .hero img, .hero video { object-position: 50% 50%; }
   .hero-text { left: 33vw; }
 }
-@media (max-width: 599px) { .logos > :nth-child(3) { order: 2; } .logos > :nth-child(4) { order: 1; } .logos > .long { order: 3; } }  /* no two pink tiles above each other */
 @media (max-width: 379px) { .prod-text { display: block; } .prod .tube { bottom: 236px; } .top { gap: 12px; } .logo svg { width: 146px; } }
 @media (max-width: 359px) {
   .logo svg { width: 128px; }
@@ -438,14 +433,11 @@ dialog::backdrop { background: rgb(14 14 14 / .5); }
   :lang(zh) .about-top h1, :lang(ko) .about-top h1 { font-size: clamp(72px, 9.6vw, 200px); line-height: 1.06; }
   .about-top .big { align-self: end; width: min(34em, 48vw); }
   .about-pair { display: grid; grid-template-columns: 1fr 1fr; }
-  .about-pair img { height: 100%; object-fit: cover; }
+  .about-pair figcaption { padding: 16px var(--g) 0; }
   .about-pair > div { padding: 8vw var(--g) 5vw 5vw; align-self: end; max-width: 44em; }
   .about-mark { padding: 9vw var(--g) 7vw; }
-  .build { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4vw; padding-top: 5vw; }
+  .build { gap: 4vw; padding-top: 5vw; }
   .build svg { height: 17vw; max-height: none; }
-  .logos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .logos .long { grid-column: span 4; aspect-ratio: 5 / 1.3; }
-  .logos .long svg { width: 60%; }
 
   .story { padding: 0; display: grid; grid-template-columns: 1fr 1fr; }
   .story > img { position: sticky; top: var(--top); margin-top: var(--top); height: calc(100svh - var(--top)); max-height: none; }

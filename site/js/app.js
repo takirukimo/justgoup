@@ -315,8 +315,7 @@ $('[data-tube=item]').addEventListener('tube-side', (e) => side.mark(e.detail));
 // alt = key of the description. size: l = two columns wide. w, h = the full picture; s = width of the small one.
 const PICS = {
   'ibex-wall': { alt: 'alt.ibexwall', size: 'l', cat: 'mount', w: 2048, h: 1360, s: 1000, story: 'story-ibex' },
-  handstand: { alt: 'alt.wide.tall', cat: 'cali', w: 1638, h: 2048, s: 800 },
-  portrait: { alt: 'alt.portrait', cat: 'climb', w: 1638, h: 2048, s: 800 },
+  'one-arm': { alt: 'alt.wide.tall', cat: 'boulder', w: 1638, h: 2048, s: 800 },
   squeeze: { alt: 'alt.squeeze', cat: 'chalk', w: 1638, h: 2048, s: 800, story: 'story-liquid-chalk' },
   clap: { alt: 'alt.clap', size: 'l', cat: 'chalk', w: 2048, h: 1360, s: 1000, story: 'story-liquid-chalk' },
   'climb-arete': { alt: 'alt.arete', cat: 'climb', w: 1638, h: 2048, s: 800 },
@@ -332,9 +331,9 @@ const PICS = {
   'hero-tall': { alt: 'alt.hero', cat: 'boulder', w: 1152, h: 2048, s: 563 },
 };
 const STORIES = { 'story-ibex': ['s3.title', 'mount'], 'story-liquid-chalk': ['s1.title', 'chalk'], 'story-clean-rock': ['s2.title', 'boulder'] };
-const FEED = ['ibex-wall', 'story-ibex', 'handstand', 'portrait', 'squeeze', 'clap', 'story-liquid-chalk', 'climb-arete', 'approach', 'real-pair', 'boulder-forest', 'gym',
+const FEED = ['ibex-wall', 'story-ibex', 'one-arm', 'squeeze', 'clap', 'story-liquid-chalk', 'climb-arete', 'approach', 'real-pair', 'boulder-forest', 'gym',
   'ibex-dawn', 'lever-lake', 'story-clean-rock', 'brush', 'still', 'real-flatlay', 'hero-tall'];
-const HOME = ['ibex-wall', 'story-ibex', 'portrait', 'real-pair', 'story-liquid-chalk', 'gym'];
+const HOME = ['ibex-wall', 'story-ibex', 'one-arm', 'real-pair', 'story-liquid-chalk', 'gym'];
 let filter = 'all';
 
 function picture(id, sizes) {
