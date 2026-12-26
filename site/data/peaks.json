@@ -1,0 +1,111 @@
+{
+ "grid": 384,
+ "rows": "north to south",
+ "columns": "west to east",
+ "crs": "EPSG:2056 (LV95)",
+ "attribution": "Source: Federal Office of Topography swisstopo",
+ "peaks": [
+  {
+   "id": "matterhorn",
+   "name": "Matterhorn",
+   "names": {
+    "en": "Matterhorn",
+    "de": "Matterhorn",
+    "zh": "马特洪峰",
+    "ko": "마터호른"
+   },
+   "height": 4478,
+   "canton": "VS",
+   "region": "Zermatt",
+   "lat": 45.97641,
+   "lon": 7.65861,
+   "lv95": [
+    2617049,
+    1091673
+   ],
+   "extent": 4200,
+   "min": 2245.29,
+   "max": 4477.01,
+   "summit": [
+    182,
+    230
+   ],
+   "summitHeight": 4477.0,
+   "view": 52,
+   "flights": [
+    2024
+   ],
+   "heights": "matterhorn.bin",
+   "relief": "matterhorn-relief.webp",
+   "source": "Source: Federal Office of Topography swisstopo (swissALTI3D)"
+  },
+  {
+   "id": "eiger",
+   "name": "Eiger",
+   "names": {
+    "en": "Eiger",
+    "de": "Eiger",
+    "zh": "艾格峰",
+    "ko": "아이거"
+   },
+   "height": 3967,
+   "canton": "BE",
+   "region": "Grindelwald",
+   "lat": 46.57761,
+   "lon": 8.00529,
+   "lv95": [
+    2643436,
+    1158638
+   ],
+   "extent": 4200,
+   "min": 1528.55,
+   "max": 3967.02,
+   "summit": [
+    191,
+    238
+   ],
+   "summitHeight": 3967.0,
+   "view": 19,
+   "flights": [
+    2025
+   ],
+   "heights": "eiger.bin",
+   "relief": "eiger-relief.webp",
+   "source": "Source: Federal Office of Topography swisstopo (swissALTI3D)"
+  },
+  {
+   "id": "piz-albris",
+   "name": "Piz Albris",
+   "names": {
+    "en": "Piz Albris",
+    "de": "Piz Albris",
+    "zh": "Piz Albris",
+    "ko": "Piz Albris"
+   },
+   "height": 3166,
+   "canton": "GR",
+   "region": "Pontresina",
+   "lat": 46.46393,
+   "lon": 9.96361,
+   "lv95": [
+    2793926,
+    1148965
+   ],
+   "extent": 3600,
+   "min": 1868.02,
+   "max": 3165.61,
+   "summit": [
+    192,
+    165
+   ],
+   "summitHeight": 3165.6,
+   "view": 143,
+   "flights": [
+    2023
+   ],
+   "heights": "piz-albris.bin",
+   "relief": "piz-albris-relief.webp",
+   "source": "Source: Federal Office of Topography swisstopo (swissALTI3D)"
+  }
+ ]
+}

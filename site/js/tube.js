@@ -1,0 +1,1152 @@
+// The product: a 100 ml soft squeeze tube standing on its cap, built and printed in code.
+//
+//   import { mountTube, tubeSnapshot } from './js/tube.js';
+//   const tube = mountTube(host, { number: 17 });
+//
+// Needs the import map entry "three" -> ./vendor/three/three.module.min.js.
+// Units in here are centimetres; y is up and the floor is y = 0. Angle 0 shows the front, Math.PI the back.
+
+import * as THREE from 'three';
+
+/* ------------------------------------------------------------------ official brand art (path data, unchanged) */
+
+const MARK_BOX = [126.37, 66.04];
+const MARK_PATHS = [
+  'M0,3.36c7.64-.17,37.64.05,63.16,22.49,16.6,14.6,23.47,31.72,26.22,40.19h-25c-2.03-7.73-7.32-23.62-21.44-38.3C26.54,10.69,7.75,5.18,0,3.36Z',
+  'M7,1.36C15.41.04,56.7-5.55,92.63,21.94c19.87,15.2,29.46,33.91,33.75,44.1h-33c-2.71-8.43-9.82-26.58-27.56-41.97C42.05,3.45,15.17,1.61,7,1.36Z',
+];
+const WORD_BOX = [745.4, 71.9];
+const WORD_PATHS = [
+  'M0,35.9C0,13.1,12.8,0,32.6,0c15,0,27,7.6,28.6,24.1h-12.8c-2.1-8.8-8.3-12.7-16.1-12.7-12.7,0-18.9,10-18.9,24.5s6,24.6,18.9,24.6c7.8,0,14-3.9,16.1-12.9h12.8c-1.6,16.7-13.6,24.3-28.7,24.3C12.8,71.9,0,58.8,0,35.9Z',
+  'M112.7,41.6h-30v29.3h-13.1V.9h13.1v29.8h30V.9h13.1v70h-13.1v-29.3Z',
+  'M137.1.9h13.1v70h-13.1V.9Z',
+  'M161.4.9h27.5c18,0,26.2,9.3,26.2,22.9,0,10.1-4.6,17.9-14.6,21.1l15.2,26h-13.1l-13.9-24.3h-14.2v24.3h-13.1V.9ZM201.6,23.8c0-7.1-4.2-11.4-13.2-11.4h-13.9v22.7h13.9c9,0,13.2-4.3,13.2-11.3Z',
+  'M245.7.9h16.8l25.7,70h-13.9l-5-14.3h-30.5l-5,14.3h-13.8L245.7.9ZM265.9,46.8l-11.4-32.4h-.8l-11.4,32.4h23.6Z',
+  'M295.4.9h13.1v58.5h33.2v11.5h-46.3V.9Z',
+  'M371.4,48.7h13.5c.4,6.8,4.6,12.2,15.1,12.2,8.9,0,13.8-3.8,13.8-10.1,0-5.7-3.9-8.2-10.9-9.6l-9.6-1.9c-11.4-2.2-20-7.5-20-19.3,0-12.9,10.3-20,26.3-20s26.2,7.3,26.2,20.8h-13.5c0-6.4-5-9.8-13-9.8-8.9,0-12.2,4.2-12.2,9,0,3.9,2.4,7.3,9.4,8.8l9,1.8c15.6,3.1,22.2,9.2,22.2,20.1,0,14.4-11.8,21.2-27.8,21.2-17.9,0-28.5-8.6-28.5-23.2Z',
+  'M437,.9h27.5c18,0,26.2,9.3,26.2,22.9s-8.2,22.8-26.2,22.8h-14.4v24.3h-13.1V.9ZM477.2,23.8c0-7.1-4.2-11.4-13.2-11.4h-13.9v22.7h13.9c9,0,13.2-4.3,13.2-11.3Z',
+  'M497.39,35.9c0-22,13.3-35.9,32.9-35.9s33,13.9,33,35.9-13.4,36-33,36-32.9-14.1-32.9-36ZM549.7,35.9c0-15.4-7.4-24.5-19.4-24.5s-19.4,9.1-19.4,24.5,7.4,24.6,19.4,24.6,19.4-9.3,19.4-24.6Z',
+  'M572.49.9h27.5c18,0,26.2,9.3,26.2,22.9,0,10.1-4.6,17.9-14.6,21.1l15.2,26h-13.1l-13.9-24.3h-14.2v24.3h-13.1V.9ZM612.7,23.8c0-7.1-4.2-11.4-13.2-11.4h-13.9v22.7h13.9c9,0,13.2-4.3,13.2-11.3Z',
+  'M650.89,12.6h-20.8V.9h54.7v11.7h-20.8v58.3h-13.1V12.6Z',
+  'M689.09,48.7h13.5c.4,6.8,4.6,12.2,15.1,12.2,8.9,0,13.8-3.8,13.8-10.1,0-5.7-3.9-8.2-10.9-9.6l-9.6-1.9c-11.4-2.2-20-7.5-20-19.3,0-12.9,10.3-20,26.3-20s26.2,7.3,26.2,20.8h-13.5c0-6.4-5-9.8-13-9.8-8.9,0-12.2,4.2-12.2,9,0,3.9,2.4,7.3,9.4,8.8l9,1.8c15.6,3.1,22.2,9.2,22.2,20.1,0,14.4-11.8,21.2-27.8,21.2-17.9,0-28.5-8.6-28.5-23.2Z',
+];
+
+/* ------------------------------------------------------------------ dimensions (cm) and colours */
+
+const R = 1.9; //          tube radius at the shoulder (38 mm across)
+const CAP_H = 2.5; //      cap height
+const CAP_LINE = 1.66; //  parting line of the cap, above the floor
+const BODY_0 = 2.535; //   where the body starts, a hair above the cap
+const SHOULDER = 0.16; //  height of the short rounded shoulder
+const CRIMP_0 = 14.08; //  where the heat seal starts
+const TOP = 15; //         total height
+const CRIMP_B = 0.055; //  half thickness of the seal
+const CRIMP_W = 5.5; //    width of the seal
+const GIRTH = 2 * Math.PI * R; // circumference of the sleeve: width of the print sheet
+const SHEET_0 = 2.4; //    the (square) print sheet covers y = SHEET_0 .. SHEET_0 + GIRTH
+
+const PINK = '#D54051';
+const WHITE = '#FFFFFF';
+const BLACK = '#0E0E0E';
+
+// The page shows raw sRGB (no tone mapping), so for each colour the light is balanced until a face turned to the camera
+// comes out as exactly that colour.
+//   even: share of flat light   level: exposure   sheen: reflected light taken off the paint   gloss: reflections
+//   edge: darkening of the turned-away edges (flags beside the set, needed for white on white)
+const VARIANTS = {
+  pink: { body: PINK, ink: WHITE, marker: BLACK, shadow: '#2a0a10', even: 0.6, level: 1.05, sheen: 0.0125, gloss: 1, edge: 0.06 },
+  white: { body: WHITE, ink: PINK, marker: BLACK, shadow: '#101010', even: 0.4, level: 0.88, sheen: 0.01, gloss: 0.7, edge: 0.34 },
+  black: { body: BLACK, ink: PINK, marker: BLACK, shadow: '#000000', even: 0.6, level: 1.05, sheen: 0.009, gloss: 0.62, edge: 0 },
+};
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => {
+  const t = clamp((v - a) / (b - a), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const TAU = Math.PI * 2;
+
+/* ------------------------------------------------------------------ geometry */
+
+// Half depth and girth of the body at height y. The depth runs from the round shoulder to the thin seal; the girth
+// stays (almost) constant, so the tube gets wider exactly as fast as it gets flatter, like a real sealed sleeve.
+function sectionAt(y) {
+  const y0 = BODY_0 + SHOULDER;
+  const t = clamp((y - y0) / (CRIMP_0 - y0), 0, 1.2);
+  const lin = R * (1 - Math.pow(t, 1.5));
+  const k = 0.018;
+  const e = (lin - CRIMP_B) / k;
+  const b = e > 30 ? lin : CRIMP_B + k * Math.log(1 + Math.exp(e));
+  const crimpGirth = 2 * (CRIMP_W - 2 * CRIMP_B) + TAU * CRIMP_B;
+  const girth = mix(GIRTH, crimpGirth, smooth(0.25, 1, t));
+  const flat = t <= 0 ? 0 : 1.1 * t + 5 * t * t * t + 60 * Math.pow(Math.min(t, 1), 14);
+  return { b, girth, flat };
+}
+
+// Section curve: between an ellipse (flat = 0) and a stadium (flat -> infinity).
+function sectionPoint(b, s, flat, th, out) {
+  const c = Math.cos(th);
+  out[0] = b * c + (s * c * Math.sqrt(1 + flat)) / Math.sqrt(1 + flat * c * c);
+  out[1] = b * Math.sin(th);
+  return out;
+}
+
+function solveHalfWidth(b, girth, flat) {
+  if (TAU * b >= girth) return 0;
+  const n = 96;
+  const len = (s) => {
+    let L = 0;
+    let px = 0;
+    let pz = b;
+    const p = [0, 0];
+    for (let i = 1; i <= n; i++) {
+      sectionPoint(b, s, flat, (Math.PI / 2) * (1 - i / n), p);
+      L += Math.hypot(p[0] - px, p[1] - pz);
+      px = p[0];
+      pz = p[1];
+    }
+    return L * 4;
+  };
+  let lo = 0;
+  let hi = girth / 4;
+  for (let i = 0; i < 26; i++) {
+    const m = (lo + hi) / 2;
+    if (len(m) < girth) lo = m;
+    else hi = m;
+  }
+  return (lo + hi) / 2;
+}
+
+// Softness: what a filled, handled tube does that a perfect loft does not. (side, distance from the centre line, y) -> cm
+const DENTS = [
+  // side, s, y, spread s, spread y, depth
+  [1, 1.2, 10.4, 0.8, 1.7, -0.075],
+  [1, -1.45, 8.3, 0.75, 1.5, -0.055],
+  [1, -1.1, 5.6, 0.9, 1.3, 0.02],
+  [1, 0, 6.2, 1.6, 2.2, 0.03],
+  [1, -0.9, 12.3, 0.9, 0.9, -0.03],
+  [-1, -1.35, 9.4, 0.8, 1.6, -0.06],
+  [-1, 1.4, 6.6, 0.8, 1.8, -0.05],
+  [-1, 0.6, 12.3, 1.0, 1.0, -0.028],
+];
+function softness(side, s, y) {
+  let d = 0;
+  for (const [sd, s0, y0, ws, wy, a] of DENTS) {
+    if (sd !== side) continue;
+    d += a * Math.exp(-(((s - s0) / ws) ** 2) - ((y - y0) / wy) ** 2);
+  }
+  // Faint pleats running down from the seal.
+  d += 0.0045 * Math.sin(s * 3.1 + side) * Math.exp(-(((y - 13.5) / 0.8) ** 2)) * Math.exp(-((s / 2.2) ** 4));
+  return d * smooth(BODY_0 + 0.3, 4.6, y) * (1 - smooth(13.3, CRIMP_0 - 0.02, y));
+}
+
+let bodyCache = null;
+function bodyArrays() {
+  if (bodyCache) return bodyCache;
+  // Rows of the body: dense where the profile bends.
+  const rows = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * (Math.PI / 2);
+    rows.push({ y: BODY_0 + SHOULDER * (1 - Math.cos(a)), inset: 0.1 * (1 - Math.sin(a)) });
+  }
+  const y0 = BODY_0 + SHOULDER;
+  for (let i = 1; i <= 96; i++) rows.push({ y: mix(y0, 13.5, i / 96), inset: 0 });
+  for (let i = 1; i <= 26; i++) rows.push({ y: mix(13.5, CRIMP_0 + 0.12, i / 26), inset: 0 });
+  for (let i = 1; i <= 5; i++) rows.push({ y: mix(CRIMP_0 + 0.12, TOP - 0.018, i / 5), inset: 0 });
+  rows.push({ y: TOP, inset: 0.014 });
+
+  const M = 120; // steps per half
+  const N = 2 * M;
+  const P = new Float64Array(rows.length * N * 3);
+  const S = new Float64Array(rows.length * N); // distance along the sleeve from the centre line of its side
+  const p = [0, 0];
+  rows.forEach((row, r) => {
+    const { b, girth, flat } = sectionAt(Math.max(row.y, y0));
+    const s = solveHalfWidth(b, girth, flat);
+    const bb = Math.max(0.01, b - row.inset);
+    // Arc length from the centre line (theta = 90 deg) towards +x, one quarter is enough.
+    const q = M / 2;
+    const arc = new Float64Array(q + 1);
+    let px = 0;
+    let pz = b;
+    for (let i = 1; i <= q; i++) {
+      let L = 0;
+      for (let j = 1; j <= 6; j++) {
+        sectionPoint(b, s, flat, Math.PI / 2 - ((i - 1 + j / 6) / q) * (Math.PI / 2), p);
+        L += Math.hypot(p[0] - px, p[1] - pz);
+        px = p[0];
+        pz = p[1];
+      }
+      arc[i] = arc[i - 1] + L;
+    }
+    for (let i = 0; i < N; i++) {
+      const th = (i / N) * TAU;
+      sectionPoint(bb, s, flat, th, p);
+      const o = (r * N + i) * 3;
+      P[o] = p[0];
+      P[o + 1] = row.y;
+      P[o + 2] = p[1];
+      const front = i <= M;
+      const k = front ? q - i : M + q - i; // steps from the centre line, positive to the reader's right
+      S[r * N + i] = Math.sign(k) * arc[Math.abs(k)];
+    }
+  });
+  const normals = new Float64Array(P.length);
+  const calcNormals = () => {
+    for (let r = 0; r < rows.length; r++) {
+      const ra = Math.max(0, r - 1);
+      const rb = Math.min(rows.length - 1, r + 1);
+      for (let i = 0; i < N; i++) {
+        const l = (r * N + ((i + N - 1) % N)) * 3;
+        const h = (r * N + ((i + 1) % N)) * 3;
+        const d = (ra * N + i) * 3;
+        const u = (rb * N + i) * 3;
+        const ax = P[u] - P[d];
+        const ay = P[u + 1] - P[d + 1];
+        const az = P[u + 2] - P[d + 2];
+        const bx = P[h] - P[l];
+        const by = P[h + 1] - P[l + 1];
+        const bz = P[h + 2] - P[l + 2];
+        let nx = ay * bz - az * by;
+        let ny = az * bx - ax * bz;
+        let nz = ax * by - ay * bx;
+        const o = (r * N + i) * 3;
+        const flip = nx * P[o] + nz * P[o + 2] < 0 ? -1 : 1;
+        const m = flip / (Math.hypot(nx, ny, nz) || 1);
+        normals[o] = nx * m;
+        normals[o + 1] = ny * m;
+        normals[o + 2] = nz * m;
+      }
+    }
+  };
+  calcNormals();
+  // Push the soft dents in along the first normals, then measure the normals again.
+  for (let r = 0; r < rows.length; r++) {
+    for (let i = 0; i < N; i++) {
+      const o = (r * N + i) * 3;
+      const w = Math.abs(normals[o + 2]); // nothing at the side edges: both halves have to meet there
+      if (w < 0.02) continue;
+      const d = softness(P[o + 2] >= 0 ? 1 : -1, S[r * N + i], P[o + 1]) * w;
+      P[o] += normals[o] * d;
+      P[o + 1] += normals[o + 1] * d;
+      P[o + 2] += normals[o + 2] * d;
+    }
+  }
+  calcNormals();
+
+  // Two half sleeves with their own print coordinates, so no triangle ever spans the edge of the print sheet.
+  const pos = [];
+  const nor = [];
+  const uv = [];
+  const ao = [];
+  const idx = [];
+  for (let half = 0; half < 2; half++) {
+    const base = pos.length / 3;
+    for (let r = 0; r < rows.length; r++) {
+      const y = rows[r].y;
+      const shade = mix(0.12, 1, Math.pow(smooth(BODY_0 - 0.06, BODY_0 + 0.2, y), 0.8)) * (1 - 0.1 * Math.exp(-(((y - CRIMP_0) / 0.1) ** 2)));
+      for (let i = 0; i <= M; i++) {
+        const g = r * N + ((half * M + i) % N);
+        pos.push(P[g * 3], P[g * 3 + 1], P[g * 3 + 2]);
+        nor.push(normals[g * 3], normals[g * 3 + 1], normals[g * 3 + 2]);
+        // The two edge columns are shared: seen from the back they are the other end of the line.
+        const s = half === 1 && i === 0 ? -S[g] : half === 1 && i === M ? -S[g] : S[g];
+        uv.push((half ? 0.75 : 0.25) + s / GIRTH, (y - SHEET_0) / GIRTH);
+        ao.push(shade);
+        if (r && i) {
+          const a = base + (r - 1) * (M + 1) + i - 1;
+          const c = a + M + 1;
+          idx.push(a, c, a + 1, a + 1, c, c + 1);
+        }
+      }
+    }
+  }
+  // Flat cut on top of the seal and a floor under the shoulder.
+  const cap = (r, ny, shade) => {
+    const base = pos.length / 3;
+    for (let i = 0; i <= M; i++) {
+      const f = (r * N + i) * 3;
+      const k = (r * N + ((N - i) % N)) * 3;
+      for (const o of [f, k]) {
+        pos.push(P[o], P[o + 1], P[o + 2]);
+        nor.push(0, ny, 0);
+        uv.push(0, -1);
+        ao.push(shade);
+      }
+      if (i) {
+        const a = base + (i - 1) * 2;
+        if (ny > 0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+  };
+  cap(rows.length - 1, 1, 0.95);
+  cap(0, -1, 0.05);
+  bodyCache = {
+    position: new Float32Array(pos),
+    normal: new Float32Array(nor),
+    uv: new Float32Array(uv),
+    aShade: new Float32Array(ao),
+    index: new Uint32Array(idx),
+  };
+  return bodyCache;
+}
+
+let capCache = null;
+function capArrays() {
+  if (capCache) return capCache;
+  // Profile as [radius, y, normal r, normal y, shade]; a repeated point with another normal is a crisp edge.
+  const prof = [];
+  const add = (r, y, nr, ny, shade) => prof.push([r, y, nr, ny, shade]);
+  const bevel = (r, y, rad, fromDeg, toDeg, s0, s1, n = 7) => {
+    for (let i = 0; i <= n; i++) {
+      const a = (mix(fromDeg, toDeg, i / n) * Math.PI) / 180;
+      add(r + Math.cos(a) * rad, y + Math.sin(a) * rad, Math.cos(a), Math.sin(a), mix(s0, s1, i / n));
+    }
+  };
+  const g = 0.02; //  half gap of the parting line
+  const gd = 0.07; // its depth
+  const e = 0.018; // its tiny edge radius
+  const f = 0.055; // bevel at the foot
+  add(0, 0, 0, -1, 0.1);
+  add(R - f, 0, 0, -1, 0.3);
+  bevel(R - f, f, f, -90, 0, 0.45, 0.8);
+  add(R, 0.5, 1, 0, 1);
+  bevel(R - e, CAP_LINE - g - e, e, 0, 90, 1, 0.5, 4);
+  add(R - gd, CAP_LINE - g, 0, 1, 0.1);
+  add(R - gd, CAP_LINE - g, 1, 0, 0.05);
+  add(R - gd, CAP_LINE + g, 1, 0, 0.05);
+  add(R - gd, CAP_LINE + g, 0, -1, 0.05);
+  bevel(R - e, CAP_LINE + g + e, e, -90, 0, 0.35, 1, 4);
+  bevel(R - 0.035, CAP_H - 0.035, 0.035, 0, 90, 1, 0.6, 5);
+  add(R - 0.3, CAP_H, 0, 1, 0.04);
+  add(R - 0.3, CAP_H, 1, 0, 0.03);
+  add(R - 0.3, BODY_0 + 0.02, 1, 0, 0.03);
+  const N = 160;
+  const pos = [];
+  const nor = [];
+  const uv = [];
+  const ao = [];
+  const idx = [];
+  prof.forEach(([r, y, nr, ny, sh], j) => {
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * TAU;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      pos.push(r * s, y, r * c);
+      nor.push(nr * s, ny, nr * c);
+      uv.push(0, -1);
+      ao.push(sh);
+      if (j && i) {
+        const p = (j - 1) * (N + 1) + i - 1;
+        const q = p + N + 1;
+        idx.push(p, p + 1, q, p + 1, q + 1, q);
+      }
+    }
+  });
+  capCache = {
+    position: new Float32Array(pos),
+    normal: new Float32Array(nor),
+    uv: new Float32Array(uv),
+    aShade: new Float32Array(ao),
+    index: new Uint32Array(idx),
+  };
+  return capCache;
+}
+
+function toGeometry(a) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(a.position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(a.normal, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
+  g.setAttribute('aShade', new THREE.BufferAttribute(a.aShade, 1));
+  g.setIndex(new THREE.BufferAttribute(a.index, 1));
+  return g;
+}
+
+/* ------------------------------------------------------------------ print */
+
+// Digits as pen strokes (Swiss school hand: the 1 has an upstroke, the 7 a bar). Box: about 0.6 wide, 1 high, y down.
+const DIGITS = {
+  0: [[[0.42, 0.05], [0.2, 0.08], [0.05, 0.36], [0.06, 0.74], [0.26, 0.98], [0.48, 0.84], [0.58, 0.5], [0.5, 0.16], [0.32, 0.03]]],
+  1: [[[0.04, 0.42], [0.2, 0.25], [0.4, 0.02]], [[0.4, 0.02], [0.38, 0.34], [0.35, 0.68], [0.33, 1.02]]],
+  2: [[[0.06, 0.24], [0.16, 0.06], [0.36, 0.01], [0.52, 0.16], [0.46, 0.42], [0.26, 0.7], [0.03, 0.97]], [[0.03, 0.97], [0.2, 0.94], [0.4, 0.96], [0.62, 0.92]]],
+  3: [[[0.08, 0.12], [0.28, 0.01], [0.5, 0.12], [0.46, 0.34], [0.24, 0.46]], [[0.24, 0.46], [0.5, 0.54], [0.56, 0.76], [0.4, 0.97], [0.17, 0.99], [0.02, 0.86]]],
+  4: [[[0.34, 0.01], [0.2, 0.32], [0.02, 0.66]], [[0.02, 0.66], [0.3, 0.64], [0.62, 0.61]], [[0.47, 0.38], [0.43, 0.7], [0.4, 1.03]]],
+  5: [[[0.13, 0.05], [0.11, 0.24], [0.08, 0.43]], [[0.08, 0.43], [0.3, 0.36], [0.51, 0.5], [0.53, 0.77], [0.33, 0.98], [0.03, 0.92]], [[0.12, 0.05], [0.32, 0.05], [0.57, 0.01]]],
+  6: [[[0.46, 0.01], [0.24, 0.2], [0.08, 0.5], [0.08, 0.82], [0.28, 0.99], [0.5, 0.84], [0.47, 0.62], [0.28, 0.54], [0.09, 0.7]]],
+  7: [[[0.02, 0.09], [0.28, 0.07], [0.6, 0.03]], [[0.6, 0.03], [0.44, 0.36], [0.31, 0.68], [0.23, 1.02]], [[0.16, 0.53], [0.35, 0.49], [0.55, 0.47]]],
+  8: [[[0.46, 0.14], [0.26, 0.01], [0.1, 0.17], [0.22, 0.4], [0.46, 0.6], [0.51, 0.83], [0.29, 0.99], [0.07, 0.84], [0.14, 0.6], [0.4, 0.4], [0.5, 0.2], [0.43, 0.08]]],
+  9: [[[0.5, 0.2], [0.3, 0.02], [0.09, 0.17], [0.12, 0.41], [0.32, 0.48], [0.49, 0.33], [0.53, 0.12]], [[0.53, 0.12], [0.51, 0.4], [0.45, 0.72], [0.36, 1.02]]],
+};
+
+function curvePoints(pts, per = 14) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let j = i ? 1 : 0; j <= per; j++) {
+      const t = j / per;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  return out;
+}
+
+function noise(seed) {
+  const v = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v) - 0.5;
+}
+
+// Writes the number with a marker pen into the box (x, y, w, h), all in cm on the sheet.
+function writeNumber(ctx, value, x, y, w, h) {
+  const text = String(Math.max(0, Math.trunc(Number(value) || 0)));
+  const slant = 0.13;
+  let size = h * 0.74;
+  const step = 0.76;
+  const wide = (text.length - 1) * step + 0.62 + slant;
+  size = Math.min(size, (w * 0.8) / wide);
+  let cx = x + (w - (wide - slant) * size) / 2 - slant * size * 0.35;
+  const cy = y + (h - size) / 2;
+  const pen = Math.min(0.085, size * 0.115);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  [...text].forEach((ch, i) => {
+    const seed = Number(ch) * 7.3 + i * 3.1 + text.length;
+    const dy = noise(seed) * 0.07 * size;
+    const sc = 1 + noise(seed + 1) * 0.09;
+    const turn = noise(seed + 2) * 0.07;
+    (DIGITS[ch] || []).forEach((stroke, si) => {
+      const pts = curvePoints(stroke).map(([px, py]) => {
+        const qx = px * sc + slant * (1 - py);
+        const qy = py * sc;
+        return [cx + (qx - qy * turn) * size, cy + dy + (qy + qx * turn) * size];
+      });
+      for (let j = 1; j < pts.length; j++) {
+        const t = j / (pts.length - 1);
+        // Pressure: settles at the start, lifts a little at the end.
+        ctx.lineWidth = pen * (0.9 + 0.16 * Math.sin(t * 5 + seed + si) - 0.22 * smooth(0.72, 1, t) + 0.1 * (1 - smooth(0, 0.1, t)));
+        ctx.beginPath();
+        ctx.moveTo(pts[j - 1][0], pts[j - 1][1]);
+        ctx.lineTo(pts[j][0], pts[j][1]);
+        ctx.stroke();
+      }
+    });
+    cx += (ch === '1' ? step * 0.9 : step) * size;
+  });
+}
+
+const FONT = '"Inter Tight", "Helvetica Neue", Arial, sans-serif';
+const FONT_PROBE = '600 40px "Inter Tight"';
+const PRINT_TEXT = 'Edition 00 No. Liquid chalk 100 ml';
+
+// The print sheet: red channel = printed ink, green channel = marker pen. Colours are mixed in the shader, so the
+// artwork stays a clean mask (sharp edges, correct mipmaps, no colour fringes).
+function drawSheet(canvas, { number, variant }) {
+  const px = canvas.width / GIRTH;
+  const ctx = canvas.getContext('2d', { willReadFrequently: false });
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const Y = (y) => SHEET_0 + GIRTH - y; // height on the tube -> down the sheet
+  const front = GIRTH * 0.25;
+  const back = GIRTH * 0.75;
+  const INK = '#f00';
+
+  const paths = (list, box, cx, cy, width, turn = 0) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(turn);
+    const s = width / box[0];
+    ctx.scale(s, s);
+    ctx.translate(-box[0] / 2, -box[1] / 2);
+    ctx.fillStyle = INK;
+    for (const d of list) ctx.fill(new Path2D(d));
+    ctx.restore();
+  };
+  const text = (str, x, y, size, weight, align) => {
+    // Drawn in large units and scaled down: canvas text gets unreliable at font sizes near 1px.
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(0.01, 0.01);
+    ctx.fillStyle = INK;
+    ctx.font = `${weight} ${size * 100}px ${FONT}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'alphabetic';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ctx.fillText(str, 0, 0);
+    ctx.restore();
+  };
+
+  ctx.setTransform(px, 0, 0, px, 0, 0);
+  const black = variant === 'black';
+
+  // Front: mark, wordmark top to bottom, contents.
+  paths(MARK_PATHS, MARK_BOX, front, Y(12.75), 1.32);
+  paths(WORD_PATHS, WORD_BOX, front, Y(black ? 7.55 : 7.95), black ? 7.9 : 7.3, Math.PI / 2);
+  if (!black) text('Liquid chalk\u2002100 ml', front, Y(3.36), 0.25, 600, 'center');
+
+  // Back.
+  if (black) {
+    paths(MARK_PATHS, MARK_BOX, back, Y(12.75), 1.32);
+    return;
+  }
+  const w = 3.3;
+  const left = back - w / 2;
+  const base = Y(8.2); // baseline of the second line
+  text('Edition 00', left, base - 1.2, 0.5, 600, 'left');
+  text('No.', left, base, 0.5, 600, 'left');
+  const fx = left + 1.0;
+  const fw = w - 1.0;
+  const fh = 1.1;
+  const fy = base - 0.182 - fh / 2; // centred on the cap height of the text
+  ctx.fillStyle = INK;
+  ctx.strokeStyle = INK;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(fx, fy, fw, fh, 0.05);
+  else ctx.rect(fx, fy, fw, fh);
+  if (variant === 'white') {
+    ctx.lineWidth = 0.035;
+    ctx.stroke();
+  } else {
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = '#0f0';
+  writeNumber(ctx, number, fx, fy, fw, fh);
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ------------------------------------------------------------------ studio */
+
+// The studio is painted by direction on a sphere: a large softbox on the left, a narrow strip on the right, a soft top
+// light, a bright floor, and dark flags behind the tube so that its edges stay rich against a white page.
+const STUDIO_FRAG = /* glsl */ `
+varying vec3 vDir;
+float box(float v, float c, float half_, float soft) {
+  return smoothstep(-half_ - soft, -half_ + soft, v - c) * (1.0 - smoothstep(half_ - soft, half_ + soft, v - c));
+}
+void main() {
+  vec3 d = normalize(vDir);
+  float az = degrees(atan(d.x, d.z));
+  float el = degrees(asin(clamp(d.y, -1.0, 1.0)));
+  float behind = smoothstep(95.0, 150.0, abs(az));
+  float wall = mix(0.34, 0.07, behind);
+  float v = mix(wall, 0.7, smoothstep(20.0, 75.0, el));
+  v = mix(v, mix(0.7, 0.3, behind), smoothstep(-4.0, -40.0, el));
+  // The left box is hotter towards its far edge, as a softbox lit from one side is.
+  v += 8.5 * box(az, -64.0, 14.0, 4.0) * mix(1.0, 0.45, smoothstep(-80.0, -48.0, az)) * box(el, 14.0, 52.0, 10.0);
+  v += 5.0 * box(az, 98.0, 5.0, 3.0) * box(el, 14.0, 50.0, 10.0);
+  v += 1.5 * box(az, 10.0, 60.0, 30.0) * box(el, 66.0, 14.0, 8.0);
+  gl_FragColor = vec4(vec3(v), 1.0);
+}`;
+
+function buildStudio(renderer) {
+  const pm = new THREE.PMREMGenerator(renderer);
+  const scene = new THREE.Scene();
+  const geo = new THREE.SphereGeometry(10, 32, 16);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: STUDIO_FRAG,
+  });
+  scene.add(new THREE.Mesh(geo, mat));
+  const target = pm.fromScene(scene, 0, 0.1, 50, { size: 256 });
+  geo.dispose();
+  mat.dispose();
+  pm.dispose();
+  return target;
+}
+
+/* ------------------------------------------------------------------ material */
+
+function plastic(sheet, uniforms, isBody) {
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: isBody ? 0.3 : 0.25, metalness: 0, dithering: true });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms, { uSheet: { value: sheet } });
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aShade;\nvarying float vShade;\nvarying vec2 vSheet;\nvarying vec3 vObj;\nvarying vec3 vAxisX;\nvarying float vCalm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade; vSheet = uv; vObj = position; vAxisX = normalMatrix * vec3(1.0, 0.0, 0.0);\nvCalm = smoothstep(5.0, 12.0, position.y) * smoothstep(0.78, 0.98, abs(normal.z));');
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying float vShade;
+varying vec2 vSheet;
+varying vec3 vObj;
+varying vec3 vAxisX;
+varying float vCalm;
+uniform sampler2D uSheet;
+uniform vec3 uBody;
+uniform vec3 uInk;
+uniform vec3 uMarker;
+uniform vec4 uLight;
+uniform float uEdge;`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        isBody
+          ? `vec2 print = texture2D(uSheet, vSheet).rg;
+diffuseColor.rgb = max(mix(mix(uBody, uInk, print.r), uMarker, print.g) - uLight.z, 0.0);`
+          : 'vec2 print = vec2(0.0); diffuseColor.rgb = max(uBody - uLight.z, 0.0);',
+      )
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.46, print.r);')
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+float knurl = 1.0;
+{
+  // Moulded plastic is never optically flat: a slow, tiny waviness that only shows in the edges of the reflections.
+  vec3 q = vObj;
+  vec2 wob = vec2(
+    sin(q.y * 2.3 + q.x * 1.7 + 0.6) + 0.6 * sin(q.y * 5.1 - q.x * 2.9 + q.z * 2.2),
+    sin(q.y * 3.7 + q.z * 2.1) + 0.5 * sin(q.x * 6.3 + q.y * 1.3)
+  );
+  normal = normalize(normal + (normalize(vAxisX) * wob.x + vec3(0.0, wob.y, 0.0)) * ${isBody ? '0.0055' : '0.0022'});
+${
+  isBody
+    ? `  // Fine vertical knurl of the heat seal. Analytic, faded out before it can alias.
+  const float pitch = 0.1;
+  float px = fwidth(vObj.x) / pitch;
+  float band = smoothstep(${(CRIMP_0 + 0.1).toFixed(3)}, ${(CRIMP_0 + 0.13).toFixed(3)}, vObj.y) * (1.0 - smoothstep(${(TOP - 0.09).toFixed(3)}, ${(TOP - 0.06).toFixed(3)}, vObj.y));
+  float keep = band * (1.0 - smoothstep(0.25, 0.6, px)) * step(0.5, vShade);
+  float ph = vObj.x / pitch * 6.2831853;
+  normal = normalize(normal + normalize(vAxisX) * sin(ph) * 0.42 * keep);
+  knurl = 1.0 - keep * 0.17 * (0.5 - 0.5 * cos(ph)) - (band - keep) * 0.06;
+  roughnessFactor = mix(roughnessFactor, 0.45, band);`
+    : ''
+}
+}`,
+      )
+      // vCalm: the wide flat faces would mirror a whole softbox at once and wash out the pink and the print; they get less.
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\niblIrradiance = mix(iblIrradiance, vec3(3.14159265), uLight.x) * uLight.y * (1.0 - mix(uEdge, max(uEdge, 0.42), print.r) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5));\nradiance *= uLight.w * (1.0 - 0.55 * vCalm);')
+      .replace(
+        '#include <aomap_fragment>',
+        `#include <aomap_fragment>
+reflectedLight.indirectDiffuse *= vShade * knurl;
+reflectedLight.indirectSpecular *= vShade * vShade;`,
+      );
+  };
+  m.customProgramCacheKey = () => (isBody ? 'tube-body' : 'tube-cap');
+  return m;
+}
+
+const SHADOW_FRAG = /* glsl */ `
+#define RIM ${(R - 0.03).toFixed(3)}
+varying vec2 vP;
+uniform vec3 uTint;
+uniform float uFade;
+uniform vec2 uView;
+void main() {
+  float r = length(vP);
+  float d = max(r - RIM, 0.0);
+  float contact = 0.60 * exp(-d / 0.09);
+  float round_ = 0.20 * exp(-d / 0.45);
+  // The left box throws a long soft shadow to the right and a little back.
+  float along = clamp((vP.x - 0.2 * vP.y) / 5.2, 0.0, 1.0);
+  float off = max(length(vP - along * vec2(5.2, -1.0)) - RIM * (1.0 - 0.25 * along), 0.0);
+  float cast_ = 0.17 * exp(-off * off / (0.5 + 5.0 * along)) * pow(1.0 - along, 1.2);
+  float a = 1.0 - (1.0 - contact) * (1.0 - round_) * (1.0 - cast_);
+  // Dies out before the canvas ends, whatever the shape of the host.
+  vec2 e = gl_FragCoord.xy / uView;
+  a *= smoothstep(0.0, 0.16, e.x) * smoothstep(1.0, 0.84, e.x) * smoothstep(0.0, 0.035, e.y);
+  a *= smoothstep(7.6, 4.5, r) * uFade;
+  gl_FragColor = vec4(uTint, a);
+  #include <colorspace_fragment>
+}`;
+
+/* ------------------------------------------------------------------ stage: renderer + scene for one canvas */
+
+const FOV = 15;
+const LOOK_DOWN = 0.085; // camera height, radians above the horizon
+
+function createStage(canvas, o) {
+  // The context is made here, so that a missing WebGL ends quietly instead of in a console error.
+  const context = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, depth: true, stencil: false });
+  if (!context) throw new Error('no WebGL');
+  const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: true, premultipliedAlpha: true });
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 10, 400);
+  let studio = buildStudio(renderer);
+  scene.environment = studio.texture;
+
+  const max = renderer.capabilities.maxTextureSize;
+  const sheetCanvas = document.createElement('canvas');
+  sheetCanvas.width = sheetCanvas.height = Math.min(max, o.sheet || 2048);
+  const sheet = new THREE.CanvasTexture(sheetCanvas);
+  sheet.colorSpace = THREE.NoColorSpace;
+  sheet.format = THREE.RGFormat;
+  sheet.generateMipmaps = true;
+  sheet.minFilter = THREE.LinearMipmapLinearFilter;
+  sheet.magFilter = THREE.LinearFilter;
+  sheet.anisotropy = Math.min(12, renderer.capabilities.getMaxAnisotropy());
+
+  const uniforms = {
+    uBody: { value: new THREE.Color() },
+    uInk: { value: new THREE.Color() },
+    uMarker: { value: new THREE.Color() },
+    uLight: { value: new THREE.Vector4() },
+    uEdge: { value: 0 },
+  };
+  const bodyMat = plastic(sheet, uniforms, true);
+  const capMat = plastic(sheet, uniforms, false);
+  const bodyGeo = toGeometry(bodyArrays());
+  const capGeo = toGeometry(capArrays());
+  const turn = new THREE.Group();
+  turn.add(new THREE.Mesh(bodyGeo, bodyMat), new THREE.Mesh(capGeo, capMat));
+  const lean = new THREE.Group();
+  lean.position.y = TOP / 2;
+  turn.position.y = -TOP / 2;
+  lean.add(turn);
+  scene.add(lean);
+
+  const shadowGeo = new THREE.PlaneGeometry(16, 16);
+  const shadowMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { uTint: { value: new THREE.Color() }, uFade: { value: 1 }, uView: { value: new THREE.Vector2(1, 1) } },
+    vertexShader: 'varying vec2 vP; void main(){ vP = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: SHADOW_FRAG,
+  });
+  const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = -1;
+  scene.add(shadow);
+
+  const st = { number: o.number, variant: VARIANTS[o.variant] ? o.variant : 'pink', pxPerCm: 40 };
+
+  const redraw = () => {
+    drawSheet(sheetCanvas, st);
+    sheet.needsUpdate = true;
+  };
+  const colours = () => {
+    const v = VARIANTS[st.variant];
+    uniforms.uBody.value.set(v.body);
+    uniforms.uInk.value.set(v.ink);
+    uniforms.uMarker.value.set(v.marker);
+    uniforms.uLight.value.set(v.even, v.level, v.sheen, v.gloss);
+    uniforms.uEdge.value = v.edge;
+    shadowMat.uniforms.uTint.value.set(v.shadow);
+  };
+  const setTilt = (t) => {
+    lean.rotation.z = -t;
+    shadowMat.uniforms.uFade.value = 1 - smooth(0.01, 0.06, Math.abs(t));
+  };
+  const resize = (w, h, ratio) => {
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(w, h, false);
+    renderer.getDrawingBufferSize(shadowMat.uniforms.uView.value);
+    const t = Math.abs(o.tilt || 0);
+    // What has to fit: the tube at its widest, standing or leaning, plus the front lip of the cap seen from above.
+    const needH = TOP * Math.cos(t) + CRIMP_W * Math.sin(t) + 0.35;
+    const needW = CRIMP_W * Math.cos(t) + TOP * Math.sin(t);
+    const fit = clamp(o.fit || 0.86, 0.1, 1.5);
+    const seeH = Math.max(needH / fit, needW / fit / (w / h));
+    const dist = seeH / 2 / Math.tan((FOV * Math.PI) / 360);
+    camera.aspect = w / h;
+    camera.near = Math.max(1, dist - 20);
+    camera.far = dist + 40;
+    camera.position.set(0, TOP / 2 - 0.12 + Math.sin(LOOK_DOWN) * dist, Math.cos(LOOK_DOWN) * dist);
+    camera.lookAt(0, TOP / 2 - 0.12, 0);
+    camera.updateProjectionMatrix();
+    st.pxPerCm = h / seeH;
+  };
+
+  colours();
+  redraw();
+  setTilt(o.tilt || 0);
+
+  return {
+    renderer,
+    state: st,
+    resize,
+    redraw,
+    setAngle: (a) => {
+      turn.rotation.y = a;
+    },
+    setNumber: (n) => {
+      st.number = n;
+      redraw();
+    },
+    setVariant: (v) => {
+      if (!VARIANTS[v]) return;
+      st.variant = v;
+      colours();
+      redraw();
+    },
+    relight: () => {
+      // The old one went down with the lost context, there is nothing to free.
+      studio = buildStudio(renderer);
+      scene.environment = studio.texture;
+    },
+    draw: () => renderer.render(scene, camera),
+    dispose: () => {
+      bodyGeo.dispose();
+      capGeo.dispose();
+      shadowGeo.dispose();
+      bodyMat.dispose();
+      capMat.dispose();
+      shadowMat.dispose();
+      sheet.dispose();
+      studio.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      sheetCanvas.width = sheetCanvas.height = 0;
+    },
+  };
+}
+
+function loadFont() {
+  try {
+    return document.fonts.load(FONT_PROBE, PRINT_TEXT).then(
+      (list) => list.length > 0,
+      () => false,
+    );
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+/* ------------------------------------------------------------------ public API */
+
+/**
+ * Puts a live tube into `host`. The canvas fills the host, so the host needs a size of its own.
+ * Adds the class `has-3d` to the host once the first picture is up, or `no-3d` if WebGL is not available.
+ *
+ * @param {HTMLElement} host
+ * @param {object} [options]
+ * @param {number} [options.number=17]         hand-written number on the back
+ * @param {boolean} [options.autoRotate=true]  slow idle rotation (never with prefers-reduced-motion)
+ * @param {number} [options.angle=0]           start angle in radians: 0 = front, Math.PI = back
+ * @param {boolean} [options.interactive=true] horizontal drag with inertia, left/right arrow keys
+ * @param {number} [options.tilt=0]            lean in the picture plane in radians, positive = to the right
+ * @param {number} [options.fit=0.86]          share of the host (height or width, whichever is tighter) the tube fills
+ * @param {'pink'|'white'|'black'} [options.variant='pink']
+ */
+export function mountTube(host, options = {}) {
+  const o = { number: 17, autoRotate: true, angle: 0, interactive: true, tilt: 0, fit: 0.86, variant: 'pink', ...options };
+  const idle = { setNumber() {}, setAngle() {}, setAutoRotate() {}, setVariant() {}, render() {}, dispose() {} };
+  if (!host) return idle;
+
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+  const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+  let stage;
+  try {
+    stage = createStage(canvas, { ...o, sheet: small ? 2048 : 3072 });
+  } catch {
+    host.classList.add('no-3d');
+    return idle;
+  }
+
+  const undo = [];
+  const on = (target, type, fn, opt) => {
+    target.addEventListener(type, fn, opt);
+    undo.push(() => target.removeEventListener(type, fn, opt));
+  };
+  if (getComputedStyle(host).position === 'static') {
+    host.style.position = 'relative';
+    undo.push(() => (host.style.position = ''));
+  }
+  host.classList.remove('no-3d');
+  host.append(canvas);
+
+  const attr = (name, value) => {
+    if (host.hasAttribute(name)) return;
+    host.setAttribute(name, value);
+    undo.push(() => host.removeAttribute(name));
+  };
+  if (!host.hasAttribute('aria-label') && !host.hasAttribute('aria-labelledby')) {
+    attr('role', 'img');
+    attr('aria-label', o.variant === 'black' ? 'CHIRAL SPORTS Bockig' : 'CHIRAL SPORTS Edition 00, 100 ml');
+  }
+
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let angle = o.angle || 0;
+  let speed = 0; //      inertia, rad/s
+  let auto = !!o.autoRotate;
+  let blend = 0; //      eases the idle rotation in
+  let holdUntil = 0; //  idle rotation waits after a touch
+  let glide = null; //   running setAngle animation
+  let drag = null;
+  let seen = false;
+  let sized = false;
+  let lost = false;
+  let gone = false;
+  let raf = 0;
+  let last = 0;
+  let dirty = true;
+
+  const draw = () => {
+    if (gone || lost || !sized) return;
+    stage.setAngle(angle);
+    stage.draw();
+    dirty = false;
+    host.classList.add('has-3d');
+  };
+  const spinning = () => auto && !still.matches && !drag;
+  const busy = () => dirty || drag || glide || speed !== 0 || spinning();
+  const wake = () => {
+    if (raf || gone || lost || !seen || document.hidden || !busy()) return;
+    last = performance.now();
+    raf = requestAnimationFrame(tick);
+  };
+  const sleep = () => {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  };
+  function tick(now) {
+    raf = 0;
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    const before = angle;
+    if (glide) {
+      glide.t = Math.min(1, glide.t + dt / glide.time);
+      const t = glide.t;
+      const e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+      angle = glide.from + (glide.to - glide.from) * e;
+      if (t >= 1) glide = null;
+    } else if (!drag) {
+      if (speed !== 0) {
+        angle += speed * dt;
+        speed *= Math.exp(-dt * 2.8);
+        if (Math.abs(speed) < 0.02) speed = 0;
+      }
+      if (spinning() && speed === 0 && now > holdUntil) {
+        blend = Math.min(1, blend + dt / 1.6);
+        // Lingers on the two faces and passes the thin sides a little quicker.
+        angle += 0.4 * (1 - 0.5 * Math.cos(2 * angle)) * blend * blend * (3 - 2 * blend) * dt;
+      }
+    }
+    if (dirty || angle !== before) draw();
+    if (seen && !document.hidden && busy()) raf = requestAnimationFrame(tick);
+  }
+  const touched = (ms) => {
+    holdUntil = performance.now() + ms;
+    blend = 0;
+  };
+
+  const resize = () => {
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (!w || !h || gone) {
+      sized = false;
+      return;
+    }
+    sized = true;
+    stage.resize(w, h, Math.min(2, window.devicePixelRatio || 1));
+    // Setting the size clears the canvas, so draw at once instead of flashing.
+    if (seen) draw();
+    else dirty = true;
+  };
+
+  if (o.interactive) {
+    attr('tabindex', '0');
+    canvas.style.touchAction = 'pan-y';
+    canvas.style.cursor = 'grab';
+    on(canvas, 'pointerdown', (e) => {
+      if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      drag = { id: e.pointerId, x: e.clientX, t: e.timeStamp, v: 0, path: 0 };
+      speed = 0;
+      glide = null;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        /* the pointer is already gone */
+      }
+      canvas.style.cursor = 'grabbing';
+      wake();
+    });
+    on(canvas, 'pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      const dt = Math.max(1, e.timeStamp - drag.t) / 1000;
+      // The surface follows the finger: one tube radius of travel is a bit less than one radian.
+      const turn = dx / (2.3 * stage.state.pxPerCm);
+      angle += turn;
+      dirty = true;
+      drag.path += Math.abs(dx);
+      drag.v = mix(drag.v, turn / dt, 0.35);
+      drag.x = e.clientX;
+      drag.t = e.timeStamp;
+      wake();
+    });
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const fresh = e.type === 'pointerup' && e.timeStamp - drag.t < 90;
+      speed = fresh && !still.matches ? clamp(drag.v, -9, 9) : 0;
+      const moved = drag.path > 6;
+      drag = null;
+      canvas.style.cursor = 'grab';
+      touched(2200);
+      if (moved) {
+        // A drag is not a click, e.g. when the tube sits inside a link.
+        const stop = (c) => {
+          c.preventDefault();
+          c.stopPropagation();
+        };
+        canvas.addEventListener('click', stop, { capture: true, once: true });
+        setTimeout(() => canvas.removeEventListener('click', stop, { capture: true }), 60);
+      }
+      wake();
+    };
+    on(canvas, 'pointerup', end);
+    on(canvas, 'pointercancel', end);
+    on(canvas, 'dragstart', (e) => e.preventDefault());
+    on(host, 'keydown', (e) => {
+      if (e.target !== host || e.altKey || e.ctrlKey || e.metaKey) return;
+      const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!dir) return;
+      e.preventDefault();
+      go((glide ? glide.to : angle) + dir * (Math.PI / 8), 0.35);
+      touched(4000);
+    });
+  }
+
+  function go(to, time) {
+    speed = 0;
+    if (still.matches) {
+      glide = null;
+      angle = to;
+      dirty = true;
+    } else {
+      glide = { from: angle, to, t: 0, time };
+    }
+    wake();
+  }
+
+  const ro = new ResizeObserver(resize);
+  ro.observe(host);
+  const io = new IntersectionObserver(
+    (list) => {
+      seen = list[list.length - 1].isIntersecting;
+      if (seen) wake();
+      else sleep();
+    },
+    { rootMargin: '80px' },
+  );
+  io.observe(host);
+  on(document, 'visibilitychange', () => (document.hidden ? sleep() : wake()));
+  on(still, 'change', () => {
+    speed = 0;
+    blend = 0;
+    wake();
+  });
+  on(canvas, 'webglcontextlost', (e) => {
+    e.preventDefault();
+    lost = true;
+    sleep();
+  });
+  on(canvas, 'webglcontextrestored', () => {
+    lost = false;
+    stage.relight();
+    stage.redraw();
+    dirty = true;
+    wake();
+  });
+  loadFont().then((ok) => {
+    if (gone || !ok) return;
+    stage.redraw();
+    dirty = true;
+    wake();
+  });
+
+  return {
+    /** New hand-written number on the back. */
+    setNumber(n) {
+      if (gone) return;
+      o.number = n;
+      stage.setNumber(n);
+      dirty = true;
+      wake();
+    },
+    /** Turn to `rad`. With `animate` it glides there the short way round; without, it is there at once. */
+    setAngle(rad, animate = false) {
+      if (gone) return;
+      if (animate) {
+        const d = rad - angle;
+        go(angle + d - TAU * Math.round(d / TAU), 0.9);
+      } else {
+        glide = null;
+        speed = 0;
+        angle = rad;
+        dirty = true;
+        wake();
+      }
+      touched(animate ? 2600 : 600);
+    },
+    setAutoRotate(b) {
+      auto = !!b;
+      blend = 0;
+      wake();
+    },
+    /** 'pink' | 'white' | 'black' */
+    setVariant(v) {
+      if (gone) return;
+      stage.setVariant(v);
+      dirty = true;
+      wake();
+    },
+    /** Draw right now, even off screen. */
+    render: draw,
+    dispose() {
+      if (gone) return;
+      gone = true;
+      sleep();
+      ro.disconnect();
+      io.disconnect();
+      undo.forEach((f) => f());
+      stage.dispose();
+      canvas.remove();
+      host.classList.remove('has-3d');
+    },
+  };
+}
+
+let queue = Promise.resolve();
+
+/**
+ * One still picture as a PNG data URL with a transparent background. Takes the same options as mountTube
+ * (number, angle, tilt, fit, variant). Snapshots run one after another. Resolves to '' if WebGL is not available.
+ *
+ * @returns {Promise<string>}
+ */
+export function tubeSnapshot(opts = {}, w = 600, h = 1000) {
+  const job = queue.then(async () => {
+    await loadFont();
+    const canvas = document.createElement('canvas');
+    const ss = Math.max(1, Math.min(2, 4096 / Math.max(w, h)));
+    let stage;
+    try {
+      const o = { number: 17, angle: 0, tilt: 0, fit: 0.86, variant: 'pink', ...opts };
+      stage = createStage(canvas, { ...o, sheet: Math.max(w, h) > 700 ? 3072 : 2048 });
+      stage.resize(w, h, ss);
+      stage.setAngle(o.angle || 0);
+      stage.draw();
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const ctx = out.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, 0, 0, w, h);
+      return out.toDataURL('image/png');
+    } catch {
+      return '';
+    } finally {
+      if (stage) stage.dispose();
+    }
+  });
+  queue = job.catch(() => {});
+  return job;
+}
