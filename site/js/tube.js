@@ -47,7 +47,8 @@ const CRIMP_W = 6; //      width of the seal
 const GIRTH = 2 * Math.PI * R; // circumference of the sleeve: width of the print sheet
 const SHEET_0 = 2.25; //   the (square) print sheet covers y = SHEET_0 .. SHEET_0 + GIRTH
 const LABEL = { w: 4.15, y0: 3.94, y1: 12.74, r: 0.16 }; // the label on each side
-const NOTCH = -0.42; //    the thumb notch sits a little to the left of the front, the hinge opposite
+const LIFT = 3; //         how high the tube goes up when it is squeezed for longer
+const SWING = 2.5; //      how far the lid swings open, radians
 
 const PINK = '#D54051';
 
@@ -314,9 +315,11 @@ function capCut(a, y) {
   return cut;
 }
 
-let capCache = null;
-function capArrays() {
-  if (capCache) return capCache;
+// The cap comes in two parts, the lid below the parting line and the collar above it. The thumb notch is in the middle
+// of the front, the hinge at the back.
+const capCache = {};
+function capArrays(part) {
+  if (capCache[part]) return capCache[part];
   // Profile as [radius, y, normal r, normal y, shade]; a repeated point with another normal is a crisp edge.
   const prof = [];
   const add = (r, y, nr, ny, shade) => prof.push([r, y, nr, ny, shade]);
@@ -334,21 +337,50 @@ function capArrays() {
   const gd = 0.05; //  its depth
   const e = 0.014; //  its tiny edge radius
   const f = 0.36; //   the big soft edge at the foot
-  add(0, 0, 0, -1, 0.1);
-  add(CAP_R - f, 0, 0, -1, 0.2);
-  bevel(CAP_R - f, f, f, -90, 0, 0.3, 0.95, 16);
-  wall(f, CAP_LINE - g - e);
-  bevel(CAP_R - e, CAP_LINE - g - e, e, 0, 90, 1, 0.5, 4);
-  add(CAP_R - gd, CAP_LINE - g, 0, 1, 0.1);
-  add(CAP_R - gd, CAP_LINE - g, 1, 0, 0.05);
-  add(CAP_R - gd, CAP_LINE + g, 1, 0, 0.05);
-  add(CAP_R - gd, CAP_LINE + g, 0, -1, 0.05);
-  bevel(CAP_R - e, CAP_LINE + g + e, e, -90, 0, 0.35, 1, 4);
-  wall(CAP_LINE + g + e, CAP_H - 0.05);
-  bevel(CAP_R - 0.05, CAP_H - 0.05, 0.05, 0, 90, 1, 0.6, 6);
-  add(CAP_R - 0.3, CAP_H, 0, 1, 0.04);
-  add(CAP_R - 0.3, CAP_H, 1, 0, 0.03);
-  add(CAP_R - 0.3, BODY_0 + 0.02, 1, 0, 0.03);
+  const in_ = CAP_R - 0.4; // inner wall of both parts
+  if (part === 'lid') {
+    add(0, 0, 0, -1, 0.7);
+    add(CAP_R - f, 0, 0, -1, 0.7);
+    bevel(CAP_R - f, f, f, -90, 0, 0.3, 0.95, 16);
+    wall(f, CAP_LINE - g - e);
+    bevel(CAP_R - e, CAP_LINE - g - e, e, 0, 90, 1, 0.5, 4);
+    add(CAP_R - gd, CAP_LINE - g, 0, 1, 0.1);
+    // Inside: only seen when the lid is open. A shallow cup with the plug that closes the hole.
+    add(in_, CAP_LINE - g, 0, 1, 0.1);
+    add(in_, CAP_LINE - g, -1, 0, 0.5);
+    add(in_, 0.32, -1, 0, 0.3);
+    add(in_, 0.32, 0, 1, 0.45);
+    add(0.36, 0.32, 0, 1, 0.5);
+    add(0.36, 0.32, 1, 0, 0.4);
+    add(0.36, 0.56, 1, 0, 0.7);
+    add(0.36, 0.56, 0, 1, 0.7);
+    add(0, 0.6, 0, 1, 0.7);
+  } else {
+    // Underside with the small round spout, seen when the lid is open.
+    add(0, CAP_LINE + 0.1, 0, -1, 0);
+    add(0.17, CAP_LINE + 0.1, 0, -1, 0);
+    add(0.17, CAP_LINE + 0.1, -1, 0, 0);
+    add(0.17, CAP_LINE - 0.14, -1, 0, 0.3);
+    add(0.17, CAP_LINE - 0.14, 0, -1, 0.7);
+    add(0.32, CAP_LINE - 0.14, 0, -1, 0.7);
+    add(0.32, CAP_LINE - 0.14, 1, 0, 0.7);
+    add(0.32, CAP_LINE + 0.2, 1, 0, 0.3);
+    add(0.32, CAP_LINE + 0.2, 0, -1, 0.3);
+    add(in_, CAP_LINE + 0.2, 0, -1, 0.3);
+    add(in_, CAP_LINE + 0.2, -1, 0, 0.3);
+    add(in_, CAP_LINE - g, -1, 0, 0.3);
+    add(in_, CAP_LINE - g, 0, -1, 0.1);
+    add(CAP_R - gd, CAP_LINE - g, 0, -1, 0.1);
+    add(CAP_R - gd, CAP_LINE - g, 1, 0, 0.05);
+    add(CAP_R - gd, CAP_LINE + g, 1, 0, 0.05);
+    add(CAP_R - gd, CAP_LINE + g, 0, -1, 0.05);
+    bevel(CAP_R - e, CAP_LINE + g + e, e, -90, 0, 0.35, 1, 4);
+    wall(CAP_LINE + g + e, CAP_H - 0.05);
+    bevel(CAP_R - 0.05, CAP_H - 0.05, 0.05, 0, 90, 1, 0.6, 6);
+    add(CAP_R - 0.3, CAP_H, 0, 1, 0.04);
+    add(CAP_R - 0.3, CAP_H, 1, 0, 0.03);
+    add(CAP_R - 0.3, BODY_0 + 0.02, 1, 0, 0.03);
+  }
   // Columns: dense across the notch and the hinge, coarse in between.
   const cols = [];
   const span = (a0, a1, n) => {
@@ -371,8 +403,8 @@ function capArrays() {
   const h = 0.004;
   prof.forEach(([r, y, nr, ny, sh], j) => {
     cols.forEach((col, i) => {
-      const c = Math.cos(col + NOTCH);
-      const s = Math.sin(col + NOTCH);
+      const c = Math.cos(col);
+      const s = Math.sin(col);
       const a = wrap(col);
       const outer = r > CAP_R - 0.36 && y > 0.05 && y < CAP_H - 0.02 ? 1 : 0;
       const cut = outer ? capCut(a, y) : 0;
@@ -395,14 +427,14 @@ function capArrays() {
       }
     });
   });
-  capCache = {
+  capCache[part] = {
     position: new Float32Array(pos),
     normal: new Float32Array(nor),
     uv: new Float32Array(uv),
     aShade: new Float32Array(ao),
     index: new Uint32Array(idx),
   };
-  return capCache;
+  return capCache[part];
 }
 
 function toGeometry(a) {
@@ -462,7 +494,7 @@ function writeNumber(ctx, value, x, y, w, h) {
   size = Math.min(size, (w * 0.8) / wide);
   let cx = x + (w - (wide - slant) * size) / 2 - slant * size * 0.35;
   const cy = y + (h - size) / 2;
-  const pen = Math.min(0.085, size * 0.115);
+  const pen = size < 0.6 ? Math.min(0.085, size * 0.115) : 0.085 + (size - 0.6) * 0.05; // the same marker, whatever the size
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   [...text].forEach((ch, i) => {
@@ -503,7 +535,10 @@ const BACK_SMALL = [
 
 // The print sheet: red channel = printed ink, green channel = marker pen. Colours are mixed in the shader, so the
 // artwork stays a clean mask (sharp edges, correct mipmaps, no colour fringes).
-function drawSheet(canvas, { number }) {
+// Where the number stands on the front: height of its middle, then the box it is written into, all in cm.
+const NUMBER_AT = { bottom: [4.38, 1.6, 0.64], middle: [6.72, 3.4, 1.75], top: [11.35, 3, 1.45] };
+
+function drawSheet(canvas, { number, numberAt }) {
   const px = canvas.width / GIRTH;
   const ctx = canvas.getContext('2d', { willReadFrequently: false });
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -575,9 +610,10 @@ function drawSheet(canvas, { number }) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = '#0f0';
-    ctx.translate(front, Y(4.38));
+    const [y, w, h] = NUMBER_AT[numberAt] || NUMBER_AT.bottom;
+    ctx.translate(front, Y(y));
     ctx.rotate(-0.05);
-    writeNumber(ctx, number, -0.8, -0.32, 1.6, 0.64);
+    writeNumber(ctx, number, -w / 2, -h / 2, w, h);
     ctx.restore();
   }
 }
@@ -626,13 +662,51 @@ function buildStudio(renderer) {
 
 /* ------------------------------------------------------------------ material */
 
+// What a press does to the body: thinner between thumb and fingers, a little wider there, fuller above and below, and
+// a dent where the finger is. uPress = point (cm) and strength, uPressN = direction the finger pushes against.
+const SQUEEZE_GLSL = /* glsl */ `
+uniform vec4 uPress;
+uniform vec3 uPressN;
+vec3 squeezed(vec3 p) {
+  float k = uPress.w * smoothstep(2.45, 5.2, p.y) * (1.0 - smoothstep(12.2, 14.3, p.y));
+  float dy = p.y - uPress.y;
+  float near = exp(-dy * dy / 7.0);
+  float far = exp(-pow((abs(dy) - 4.4) / 1.9, 2.0));
+  vec2 n = normalize(uPressN.xz + vec2(0.0, 1e-4));
+  vec2 side = vec2(n.y, -n.x);
+  float a = dot(p.xz, n);
+  float b = dot(p.xz, side);
+  float flat_ = mix(0.3, 1.0, abs(n.y));
+  a *= 1.0 - k * flat_ * (0.46 * near - 0.12 * far);
+  b *= 1.0 + k * flat_ * (0.1 * near - 0.015 * far);
+  vec3 q = vec3(n.x * a + side.x * b, p.y, n.y * a + side.y * b);
+  vec3 d = p - uPress.xyz;
+  q -= uPressN * k * 0.5 * exp(-dot(d, d) / 1.7);
+  return q;
+}`;
+
 function plastic(sheet, uniforms, isBody) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: isBody ? 0.44 : 0.47, metalness: 0, dithering: true });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms, { uSheet: { value: sheet } });
+    if (isBody) {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>\n${SQUEEZE_GLSL}`)
+        .replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>
+if (uPress.w != 0.0) {
+  // The normal of the pressed surface, measured on two tiny steps along it.
+  vec3 t1 = normalize(cross(vec3(0.0, 1.0, 0.0), normal) + vec3(1e-5, 0.0, 0.0));
+  vec3 t2 = cross(normal, t1);
+  vec3 s0 = squeezed(position);
+  objectNormal = normalize(cross(squeezed(position + t1 * 0.03) - s0, squeezed(position + t2 * 0.03) - s0));
+}`,
+        );
+    }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aShade;\nvarying float vShade;\nvarying vec2 vSheet;\nvarying vec3 vObj;\nvarying vec3 vAxisX;\nvarying float vCalm;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShade = aShade; vSheet = uv; vObj = position; vAxisX = normalMatrix * vec3(1.0, 0.0, 0.0);\nvCalm = smoothstep(5.0, 12.0, position.y) * smoothstep(0.78, 0.98, abs(normal.z));');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (isBody ? 'if (uPress.w != 0.0) transformed = squeezed(position);\n' : '') + 'vShade = aShade; vSheet = uv; vObj = position; vAxisX = normalMatrix * vec3(1.0, 0.0, 0.0);\nvCalm = smoothstep(5.0, 12.0, position.y) * smoothstep(0.78, 0.98, abs(normal.z));');
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
@@ -743,17 +817,21 @@ const SHADOW_FRAG = /* glsl */ `
 varying vec2 vP;
 uniform vec3 uTint;
 uniform float uFade;
+uniform float uLift;
+uniform float uHeap;
 uniform vec2 uView;
 void main() {
   float r = length(vP);
   float d = max(r - RIM, 0.0);
-  float contact = 0.60 * exp(-d / 0.09);
-  float round_ = 0.20 * exp(-d / 0.45);
+  float contact = 0.60 * exp(-d / 0.09) * (1.0 - uLift);
+  float round_ = mix(0.20 * exp(-d / 0.45), 0.24 * exp(-r * r / 9.0), uLift);
   // The left box throws a long soft shadow to the right and a little back.
   float along = clamp((vP.x - 0.2 * vP.y) / 5.2, 0.0, 1.0);
   float off = max(length(vP - along * vec2(5.2, -1.0)) - RIM * (1.0 - 0.25 * along), 0.0);
   float cast_ = 0.17 * exp(-off * off / (0.5 + 5.0 * along)) * pow(1.0 - along, 1.2);
-  float a = 1.0 - (1.0 - contact) * (1.0 - round_) * (1.0 - cast_);
+  float h = max(r - uHeap * 0.94, 0.0);
+  float heap = 0.42 * min(1.0, uHeap) * (0.7 * exp(-h / 0.1) + 0.3 * exp(-h / 0.5));
+  float a = 1.0 - (1.0 - contact) * (1.0 - round_) * (1.0 - cast_ * (1.0 - 0.6 * uLift)) * (1.0 - heap);
   // Dies out before the canvas ends, whatever the shape of the host.
   vec2 e = gl_FragCoord.xy / uView;
   a *= smoothstep(0.0, 0.16, e.x) * smoothstep(1.0, 0.84, e.x) * smoothstep(0.0, 0.035, e.y);
@@ -761,6 +839,79 @@ void main() {
   gl_FragColor = vec4(uTint, a);
   #include <colorspace_fragment>
 }`;
+
+/* ------------------------------------------------------------------ liquid chalk */
+
+// The heap on the floor and the strand from the spout, both shaped in the vertex shader from a unit grid:
+// uv.x runs from the middle to the rim (heap) or from top to bottom (strand), uv.y once around.
+const CHALK_GLSL = {
+  heap: /* glsl */ `
+uniform vec4 uHeapShape; // radius, height, time, wobble
+varying float vUp;
+vec3 shape(vec2 u) {
+  float an = u.y * 6.2831853;
+  float r = u.x;
+  float edge = 1.0 + 0.05 * sin(an * 3.0 + 1.3) + 0.035 * sin(an * 5.0 + 4.0) + uHeapShape.w * 0.03 * sin(an * 2.0 + uHeapShape.z * 9.0);
+  // Coils that settle on each other, softer towards the rim.
+  float coil = 0.075 * sin(r * 17.0 - an + 0.4) * (1.0 - r) * smoothstep(0.0, 0.12, r);
+  float h = pow(max(0.0, 1.0 - pow(r, 2.1)), 0.62) * (0.62 + 0.38 * exp(-r * r * 9.0)) + coil;
+  float bulge = r + 0.05 * sin(r * 3.1415927);
+  return vec3(cos(an) * bulge * edge * uHeapShape.x, max(0.0, h) * uHeapShape.y, sin(an) * bulge * edge * uHeapShape.x);
+}`,
+  strand: /* glsl */ `
+uniform vec4 uStrand; // top, bottom, radius, time
+varying float vUp;
+vec3 shape(vec2 u) {
+  float an = u.y * 6.2831853;
+  float y = mix(uStrand.x, uStrand.y, u.x);
+  float ends = sqrt(max(0.0, 1.0 - pow(abs(u.x * 2.0 - 1.0), 10.0)));
+  float rad = uStrand.z * ends * (1.0 + 0.1 * sin(y * 5.0 + uStrand.w * 14.0) + 0.05 * sin(y * 11.0 + uStrand.w * 21.0));
+  float sway = 0.03 * sin(y * 2.0 + uStrand.w * 5.0) * smoothstep(3.6, 1.0, y);
+  return vec3(cos(an) * rad + sway, y, sin(an) * rad);
+}`,
+};
+
+function chalkPart(kind, uniforms, rows, cols) {
+  const uv = [];
+  const idx = [];
+  for (let i = 0; i <= rows; i++) {
+    for (let j = 0; j <= cols; j++) {
+      uv.push(i / rows, j / cols);
+      if (i && j) {
+        const a = (i - 1) * (cols + 1) + j - 1;
+        const b = a + cols + 1;
+        idx.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((uv.length / 2) * 3), 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array((uv.length / 2) * 3), 3));
+  geo.setIndex(idx);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, envMapIntensity: 0.6, side: THREE.DoubleSide, transparent: kind === 'heap', dithering: true });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\n${CHALK_GLSL[kind]}`)
+      .replace(
+        '#include <beginnormal_vertex>',
+        `vec3 c0 = shape(uv);
+vec2 c1 = uv.x > 0.98 ? vec2(-0.012, 0.0) : vec2(0.012, 0.0);
+vec3 cn = cross(shape(uv + vec2(0.0, 0.004)) - c0, shape(uv + c1) - c0) * sign(c1.x);
+vec3 objectNormal = length(cn) < 1e-9 ? vec3(0.0, 1.0, 0.0) : normalize(cn);`,
+      )
+      .replace('#include <begin_vertex>', `vec3 transformed = c0; vUp = ${kind === 'heap' ? 'clamp(c0.y / max(0.05, uHeapShape.y), 0.0, 1.0)' : 'smoothstep(-0.2, 1.4, c0.y)'};`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vUp;')
+      // Close to the pink floor the white takes on some of its colour.
+      .replace('#include <opaque_fragment>', 'outgoingLight = min(outgoingLight, vec3(1.0)) * mix(vec3(0.80, 0.60, 0.62), vec3(1.0), smoothstep(0.0, 0.75, vUp));\n#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey = () => `chalk-${kind}`;
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
 
 /* ------------------------------------------------------------------ stage: renderer + scene for one canvas */
 
@@ -797,13 +948,22 @@ function createStage(canvas, o) {
     uInk: { value: new THREE.Color() },
     uMarker: { value: new THREE.Color() },
     uLight: { value: new THREE.Vector4() },
+    uPress: { value: new THREE.Vector4(0, 8, 0, 0) },
+    uPressN: { value: new THREE.Vector3(0, 0, 1) },
   };
   const bodyMat = plastic(sheet, uniforms, true);
   const capMat = plastic(sheet, uniforms, false);
   const bodyGeo = toGeometry(bodyArrays());
-  const capGeo = toGeometry(capArrays());
+  const collarGeo = toGeometry(capArrays('collar'));
+  const lidGeo = toGeometry(capArrays('lid'));
   const turn = new THREE.Group();
-  turn.add(new THREE.Mesh(bodyGeo, bodyMat), new THREE.Mesh(capGeo, capMat));
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  const lid = new THREE.Mesh(lidGeo, capMat);
+  const hinge = new THREE.Group();
+  hinge.position.set(0, CAP_LINE, 0.06 - CAP_R);
+  lid.position.copy(hinge.position).negate();
+  hinge.add(lid);
+  turn.add(body, new THREE.Mesh(collarGeo, capMat), hinge);
   const lean = new THREE.Group();
   lean.position.y = TOP / 2;
   turn.position.y = -TOP / 2;
@@ -814,7 +974,7 @@ function createStage(canvas, o) {
   const shadowMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { uTint: { value: new THREE.Color() }, uFade: { value: 1 }, uView: { value: new THREE.Vector2(1, 1) } },
+    uniforms: { uTint: { value: new THREE.Color() }, uFade: { value: 1 }, uLift: { value: 0 }, uHeap: { value: 0 }, uView: { value: new THREE.Vector2(1, 1) } },
     vertexShader: 'varying vec2 vP; void main(){ vP = vec2(position.x, -position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: SHADOW_FRAG,
   });
@@ -823,7 +983,19 @@ function createStage(canvas, o) {
   shadow.renderOrder = -1;
   scene.add(shadow);
 
-  const st = { number: o.number, pxPerCm: 40 };
+  const st = { number: o.number, numberAt: o.numberAt, pxPerCm: 40 };
+  const view = { dist: 60, open: 0 };
+  let chalk = null;
+  const aim = () => {
+    // Steps back a little when the tube goes up, so that nothing leaves the picture and the floor stays where it is.
+    const d = view.dist * (1 + 0.2 * view.open);
+    const y = TOP / 2 - 0.12 + 1.42 * view.open;
+    camera.near = Math.max(1, d - 20);
+    camera.far = d + 40;
+    camera.position.set(0, y + Math.sin(LOOK_DOWN) * d, Math.cos(LOOK_DOWN) * d);
+    camera.lookAt(0, y, 0);
+    camera.updateProjectionMatrix();
+  };
 
   const redraw = () => {
     drawSheet(sheetCanvas, st);
@@ -853,11 +1025,8 @@ function createStage(canvas, o) {
     const seeH = Math.max(needH / fit, needW / fit / (w / h));
     const dist = seeH / 2 / Math.tan((FOV * Math.PI) / 360);
     camera.aspect = w / h;
-    camera.near = Math.max(1, dist - 20);
-    camera.far = dist + 40;
-    camera.position.set(0, TOP / 2 - 0.12 + Math.sin(LOOK_DOWN) * dist, Math.cos(LOOK_DOWN) * dist);
-    camera.lookAt(0, TOP / 2 - 0.12, 0);
-    camera.updateProjectionMatrix();
+    view.dist = dist;
+    aim();
     st.pxPerCm = h / seeH;
   };
 
@@ -877,6 +1046,55 @@ function createStage(canvas, o) {
       st.number = n;
       redraw();
     },
+    /** Strength of the squeeze: 0 = none, 1 = full, a little below 0 = springing back. */
+    setSqueeze: (k) => {
+      uniforms.uPress.value.w = Math.abs(k) < 0.0005 ? 0 : k;
+    },
+    setPress: (point, normal) => {
+      uniforms.uPress.value.set(point.x, point.y, point.z, uniforms.uPress.value.w);
+      uniforms.uPressN.value.copy(normal);
+    },
+    /** Where on the body is this spot of the picture (-1..1, y up)? null = beside it or on the cap. */
+    pick: (x, y) => {
+      scene.updateMatrixWorld();
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(x, y), camera);
+      const hit = ray.intersectObject(body)[0];
+      if (!hit || hit.point.y < 3) return null;
+      const point = turn.worldToLocal(hit.point.clone());
+      const normal = hit.face.normal.clone();
+      normal.y = 0;
+      return { point, normal: normal.lengthSq() < 0.01 ? new THREE.Vector3(0, 0, Math.sign(point.z) || 1) : normal.normalize() };
+    },
+    /** 0 = the tube stands on its closed cap, 1 = up in the air with the lid open. */
+    setOpen: (k) => {
+      view.open = smooth(0, 1, k);
+      lean.position.y = TOP / 2 + LIFT * view.open;
+      hinge.rotation.x = SWING * smooth(0.35, 1, k);
+      shadowMat.uniforms.uLift.value = smooth(0, 0.6, k);
+      aim();
+    },
+    /** The liquid: heap radius and height, strand from top to bottom (cm), `dry` 0..1 lets it all fade. */
+    setChalk: (c) => {
+      if (!c) {
+        if (chalk) chalk.group.visible = false;
+        shadowMat.uniforms.uHeap.value = 0;
+        return;
+      }
+      if (!chalk) {
+        const u = { uHeapShape: { value: new THREE.Vector4() }, uStrand: { value: new THREE.Vector4() } };
+        chalk = { u, heap: chalkPart('heap', u, 44, 72), strand: chalkPart('strand', u, 36, 20), group: new THREE.Group() };
+        chalk.group.add(chalk.heap, chalk.strand);
+        scene.add(chalk.group);
+      }
+      chalk.group.visible = true;
+      chalk.heap.visible = c.radius > 0.02 && c.dry < 1;
+      chalk.heap.material.opacity = 1 - smooth(0.45, 1, c.dry);
+      chalk.u.uHeapShape.value.set(c.radius, c.height * (1 - 0.9 * smooth(0, 0.85, c.dry)), c.time, c.wobble);
+      chalk.strand.visible = c.top - c.bottom > 0.02;
+      chalk.u.uStrand.value.set(c.top, c.bottom, 0.2, c.time);
+      shadowMat.uniforms.uHeap.value = c.radius * (1 - c.dry);
+    },
     relight: () => {
       // The old one went down with the lost context, there is nothing to free.
       studio = buildStudio(renderer);
@@ -885,7 +1103,12 @@ function createStage(canvas, o) {
     draw: () => renderer.render(scene, camera),
     dispose: () => {
       bodyGeo.dispose();
-      capGeo.dispose();
+      collarGeo.dispose();
+      lidGeo.dispose();
+      for (const m of chalk ? [chalk.heap, chalk.strand] : []) {
+        m.geometry.dispose();
+        m.material.dispose();
+      }
       shadowGeo.dispose();
       bodyMat.dispose();
       capMat.dispose();
@@ -919,15 +1142,17 @@ function loadFont() {
  * @param {HTMLElement} host
  * @param {object} [options]
  * @param {number} [options.number=47]  number written on the front by hand; null leaves it off
+ * @param {'bottom'|'middle'|'top'} [options.numberAt='bottom']  where it is written
  * @param {boolean} [options.autoRotate=true]  slow idle rotation (never with prefers-reduced-motion)
  * @param {number} [options.angle=0]           start angle in radians: 0 = front, Math.PI = back
  * @param {boolean} [options.interactive=true] horizontal drag with inertia, left/right arrow keys
+ * @param {boolean} [options.squeeze=false]   press and hold squeezes the tube; held longer, chalk comes out
  * @param {number} [options.tilt=0]            lean in the picture plane in radians, positive = to the right
  * @param {number} [options.fit=0.86]          share of the host (height or width, whichever is tighter) the tube fills
  */
 export function mountTube(host, options = {}) {
-  const o = { number: 47, autoRotate: true, angle: 0, interactive: true, tilt: 0, fit: 0.86, ...options };
-  const idle = { setNumber() {}, setAngle() {}, setAutoRotate() {}, render() {}, dispose() {} };
+  const o = { number: 47, autoRotate: true, angle: 0, interactive: true, squeeze: false, tilt: 0, fit: 0.86, ...options };
+  const idle = { setNumber() {}, setAngle() {}, setAutoRotate() {}, squeeze() {}, nudge() {}, render() {}, dispose() {} };
   if (!host) return idle;
 
   const canvas = document.createElement('canvas');
@@ -966,6 +1191,7 @@ export function mountTube(host, options = {}) {
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   let angle = o.angle || 0;
+  let face = Math.cos(angle) < 0 ? 'back' : 'front'; // the host hears 'tube-side' when it changes
   let speed = 0; //      inertia, rad/s
   let auto = !!o.autoRotate;
   let blend = 0; //      eases the idle rotation in
@@ -985,10 +1211,105 @@ export function mountTube(host, options = {}) {
     stage.setAngle(angle);
     stage.draw();
     dirty = false;
+    const now = Math.cos(angle) < 0 ? 'back' : 'front';
+    if (now !== face) host.dispatchEvent(new CustomEvent('tube-side', { detail: (face = now) }));
     host.classList.add('has-3d');
   };
-  const spinning = () => auto && !still.matches && !drag;
-  const busy = () => dirty || drag || glide || speed !== 0 || spinning();
+  // The squeeze. k is a spring that follows the finger; `open` lifts the tube and swings the lid.
+  const sq = { on: false, held: 0, k: 0, v: 0, open: 0, wait: 0, flow: false, volume: 0, dry: 0, top: 0, bottom: 0, fall: 0, wobble: 0, time: 0 };
+  const squeezing = () => sq.on || sq.k !== 0 || sq.v !== 0 || sq.open > 0;
+  const SPOUT = LIFT + CAP_LINE - 0.1;
+  const press = (at) => {
+    if (gone) return;
+    const back = Math.cos(angle) < 0 ? -1 : 1;
+    const y = 8.4;
+    const spot = at || { point: new THREE.Vector3(0, y, back * sectionAt(y).b), normal: new THREE.Vector3(0, 0, back) };
+    stage.setPress(spot.point, spot.normal);
+    sq.on = true;
+    sq.held = 0;
+    speed = 0;
+    wake();
+  };
+  const letGo = () => {
+    if (!sq.on) return;
+    sq.on = false;
+    sq.wait = 0.9;
+    touched(2600);
+    wake();
+  };
+  const stepSqueeze = (dt) => {
+    if (still.matches) {
+      // Calm version: the dent follows the finger, nothing flies or drips.
+      sq.k = sq.on ? 0.8 : 0;
+      sq.v = sq.open = sq.volume = 0;
+      stage.setSqueeze(sq.k);
+      stage.setOpen(0);
+      stage.setChalk(null);
+      return;
+    }
+    sq.time += dt;
+    if (sq.on) sq.held += dt;
+    const goal = sq.on ? 0.55 + 0.45 * smooth(0.1, 0.8, sq.held) : 0;
+    for (let i = 0, n = 4, h = dt / n; i < n; i++) {
+      sq.v += (260 * (goal - sq.k) - (sq.on ? 24 : 8.5) * sq.v) * h;
+      sq.k += sq.v * h;
+    }
+    if (!sq.on && Math.abs(sq.k) < 0.004 && Math.abs(sq.v) < 0.05) sq.k = sq.v = 0;
+    // Held for longer: up, lid open.
+    if (sq.on && sq.held > 0.3 && sq.open < 1) {
+      if (sq.open === 0) {
+        sq.volume = sq.dry = 0;
+        // The lid hangs at the back, so the tube turns its front to the viewer.
+        const a = angle - TAU * Math.round(angle / TAU);
+        if (Math.abs(a) > 0.1) go(angle - a, 0.6);
+      }
+      sq.open = Math.min(1, sq.open + dt / 0.55);
+    }
+    if (sq.on && sq.dry > 0) {
+      sq.volume *= 1 - sq.dry;
+      sq.dry = 0;
+    }
+    const radius = 2.55 * (1 - Math.exp(-sq.volume * 0.62));
+    const height = 1.75 * (1 - Math.exp(-sq.volume * 0.85));
+    const flow = sq.on && sq.open === 1 && sq.k > 0.3;
+    if (flow && !sq.flow) {
+      sq.top = sq.bottom = SPOUT;
+      sq.fall = 3;
+    }
+    if (!flow && sq.flow) sq.fall = 2;
+    sq.flow = flow;
+    const floor = height * 0.86;
+    if (flow) {
+      sq.top = SPOUT;
+      sq.fall += 60 * dt;
+      sq.bottom = Math.max(floor, sq.bottom - sq.fall * dt);
+    } else if (sq.top > sq.bottom) {
+      sq.fall += 60 * dt;
+      sq.top = Math.max(floor, sq.top - sq.fall * dt);
+      sq.bottom = Math.max(floor, sq.bottom - sq.fall * dt);
+    }
+    const landing = sq.top > sq.bottom && sq.bottom <= floor + 0.01;
+    if (landing) sq.volume += dt * (flow ? 0.75 * sq.k : 0.3);
+    sq.wobble += ((landing ? 1 : 0) - sq.wobble) * Math.min(1, dt * 5);
+    if (!sq.on && sq.open > 0) {
+      sq.wait -= dt;
+      if (sq.wait <= 0) {
+        // The alcohol goes, the chalk dries, the tube comes down again.
+        if (sq.volume > 0 && sq.dry < 1) sq.dry = Math.min(1, sq.dry + dt / 0.6);
+        if (sq.volume === 0 || sq.dry > 0.5) sq.open = Math.max(0, sq.open - dt / 0.6);
+        if (sq.open === 0) {
+          sq.volume = sq.dry = 0;
+          sq.v += 3; // a small bump when it lands
+        }
+      }
+    }
+    stage.setSqueeze(sq.k);
+    stage.setOpen(sq.open);
+    stage.setChalk(sq.open > 0 ? { radius, height, dry: sq.dry, top: sq.top, bottom: sq.bottom, time: sq.time, wobble: sq.wobble } : null);
+  };
+
+  const spinning = () => auto && !still.matches && !drag && !squeezing();
+  const busy = () => dirty || drag || glide || speed !== 0 || spinning() || (squeezing() && !still.matches);
   const wake = () => {
     if (raf || gone || lost || !seen || document.hidden || !busy()) return;
     last = performance.now();
@@ -1021,13 +1342,17 @@ export function mountTube(host, options = {}) {
         angle += 0.4 * (1 - 0.5 * Math.cos(2 * angle)) * blend * blend * (3 - 2 * blend) * dt;
       }
     }
+    if (squeezing()) {
+      stepSqueeze(dt);
+      dirty = true;
+    }
     if (dirty || angle !== before) draw();
     if (seen && !document.hidden && busy()) raf = requestAnimationFrame(tick);
   }
-  const touched = (ms) => {
+  function touched(ms) {
     holdUntil = performance.now() + ms;
     blend = 0;
-  };
+  }
 
   const resize = () => {
     const w = host.clientWidth;
@@ -1058,17 +1383,28 @@ export function mountTube(host, options = {}) {
         /* the pointer is already gone */
       }
       canvas.style.cursor = 'grabbing';
+      if (o.squeeze) {
+        const box = canvas.getBoundingClientRect();
+        const spot = stage.pick(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2);
+        if (spot) press(spot);
+      }
       wake();
     });
     on(canvas, 'pointermove', (e) => {
       if (!drag || e.pointerId !== drag.id) return;
       const dx = e.clientX - drag.x;
+      if (sq.on) {
+        // A press that wanders sideways early on was meant as a turn; later the tube is held and stays as it is.
+        if (sq.held > 0.3 || Math.abs(dx) < 7) return;
+        letGo();
+      }
       const dt = Math.max(1, e.timeStamp - drag.t) / 1000;
       // The surface follows the finger: one tube radius of travel is a bit less than one radian.
       const turn = dx / (2.3 * stage.state.pxPerCm);
       angle += turn;
       dirty = true;
       drag.path += Math.abs(dx);
+      if (drag.path > 6) auto = false; // turned by hand: it stays where you leave it
       drag.v = mix(drag.v, turn / dt, 0.35);
       drag.x = e.clientX;
       drag.t = e.timeStamp;
@@ -1078,7 +1414,8 @@ export function mountTube(host, options = {}) {
       if (!drag || e.pointerId !== drag.id) return;
       const fresh = e.type === 'pointerup' && e.timeStamp - drag.t < 90;
       speed = fresh && !still.matches ? clamp(drag.v, -9, 9) : 0;
-      const moved = drag.path > 6;
+      const moved = drag.path > 6 || (sq.on && sq.held > 0.3);
+      letGo();
       drag = null;
       canvas.style.cursor = 'grab';
       touched(2200);
@@ -1096,13 +1433,26 @@ export function mountTube(host, options = {}) {
     on(canvas, 'pointerup', end);
     on(canvas, 'pointercancel', end);
     on(canvas, 'dragstart', (e) => e.preventDefault());
+    if (o.squeeze) {
+      // A long press on a phone must not open a menu or select anything.
+      on(canvas, 'contextmenu', (e) => sq.on && e.preventDefault());
+      canvas.style.webkitTouchCallout = canvas.style.webkitUserSelect = canvas.style.userSelect = 'none';
+      on(host, 'keydown', (e) => {
+        if (e.target !== host || e.key !== ' ') return;
+        e.preventDefault();
+        if (!e.repeat) press();
+      });
+      on(host, 'keyup', (e) => e.key === ' ' && letGo());
+      on(host, 'blur', letGo);
+      on(window, 'blur', letGo);
+    }
     on(host, 'keydown', (e) => {
       if (e.target !== host || e.altKey || e.ctrlKey || e.metaKey) return;
       const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (!dir) return;
       e.preventDefault();
       go((glide ? glide.to : angle) + dir * (Math.PI / 8), 0.35);
-      touched(4000);
+      auto = false;
     });
   }
 
@@ -1182,6 +1532,19 @@ export function mountTube(host, options = {}) {
       auto = !!b;
       blend = 0;
       wake();
+    },
+    /** true = press the middle of the side you see, false = let go. */
+    squeeze(hold) {
+      if (hold) press();
+      else letGo();
+    },
+    /** A short twitch that shows the tube is soft. */
+    nudge() {
+      if (gone || still.matches || drag || squeezing()) return;
+      press();
+      sq.on = false;
+      sq.v = 7;
+      touched(1200);
     },
     /** Draw right now, even off screen. */
     render: draw,

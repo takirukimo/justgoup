@@ -1,4 +1,6 @@
 // The chalk ibex: a bust carved as geometry (models/ibex.glb), lit like a sculpture in a dark room.
+// The page loads the same file as base64 in models/ibex.json, because some hosts only hand out .glb as a download.
+// After a change to the model: python3 site/tools/pack-ibex.py
 // One raking key light with a real cast shadow, a soft sky, and the page's pink bouncing back into the shadows.
 //
 //   import { mountIbex } from './js/ibex.js';
@@ -12,7 +14,7 @@
 
 import * as THREE from 'three';
 
-const MODEL = new URL('../models/ibex.glb', import.meta.url);
+const MODEL = new URL('../models/ibex.json', import.meta.url);
 const SWAY = 0.61;            // about 35 degrees to either side
 const SWAY_PERIOD = 26;       // seconds for there and back
 const IDLE_BEFORE_SWAY = 2.2; // seconds after a drag
@@ -130,10 +132,10 @@ function decodeTriangles(source, count, size) {
 /** Reads our one GLB. Small on purpose: no loader add-on needed. */
 async function loadModel() {
   const res = await fetch(MODEL);
-  if (!res.ok) throw new Error(`ibex.glb: ${res.status}`);
-  const buf = await res.arrayBuffer();
+  if (!res.ok) throw new Error(`ibex.json: ${res.status}`);
+  const buf = Uint8Array.from(atob((await res.json()).data), (c) => c.charCodeAt(0)).buffer;
   const view = new DataView(buf);
-  if (view.getUint32(0, true) !== 0x46546c67) throw new Error('ibex.glb: not a GLB');
+  if (view.getUint32(0, true) !== 0x46546c67) throw new Error('ibex.json: not a GLB');
   const jsonLength = view.getUint32(12, true);
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLength)));
   const binStart = 28 + jsonLength;
@@ -369,6 +371,7 @@ async function build(host, options) {
   } catch (e) {
     modelPromise = null;
     renderer.dispose();
+    renderer.forceContextLoss();
     throw e;
   }
 
@@ -623,6 +626,7 @@ async function build(host, options) {
     const dt = Math.max(0.008, (e.timeStamp - dragging.t) / 1000);
     current += step;
     velocity = velocity * 0.6 + (step / dt) * 0.4;
+    swaying = false; // turned by hand: it stays where you leave it
     dragging.x = e.clientX;
     dragging.t = e.timeStamp;
     request();
@@ -647,8 +651,8 @@ async function build(host, options) {
     canvas.style.pointerEvents = 'none';
   }
   const wake = () => { last = 0; request(); };
-  const lost = (e) => e.preventDefault();
-  const restored = () => { drawn = NaN; dirty = true; wake(); };
+  const lost = (e) => { e.preventDefault(); canvas.style.visibility = 'hidden'; };
+  const restored = () => { canvas.style.visibility = ''; drawn = NaN; dirty = true; wake(); };
   document.addEventListener('visibilitychange', wake);
   reduced.addEventListener?.('change', wake);
   canvas.addEventListener('webglcontextlost', lost);
@@ -659,6 +663,7 @@ async function build(host, options) {
   }, { rootMargin: '80px' });
   const sized = new ResizeObserver(resize);
 
+  host.classList.remove('no-3d');
   host.appendChild(canvas);
   resize();
   onScreen.observe(host);
@@ -699,6 +704,7 @@ async function build(host, options) {
       depth.dispose();
       for (const g of model.geometries) g.dispose(); // frees this renderer's copy; the data stays for the next mount
       renderer.dispose();
+      renderer.forceContextLoss();
       canvas.remove();
     },
   };

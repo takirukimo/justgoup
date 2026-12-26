@@ -35,7 +35,7 @@
    "flights": [
     2024
    ],
-   "heights": "matterhorn.bin",
+   "heights": "matterhorn.json",
    "relief": "matterhorn-relief.webp",
    "source": "Source: Federal Office of Topography swisstopo (swissALTI3D)"
   },
@@ -69,7 +69,7 @@
    "flights": [
     2025
    ],
-   "heights": "eiger.bin",
+   "heights": "eiger.json",
    "relief": "eiger-relief.webp",
    "source": "Source: Federal Office of Topography swisstopo (swissALTI3D)"
   },
@@ -80,7 +80,7 @@
     "en": "Piz Albris",
     "de": "Piz Albris",
     "zh": "Piz Albris",
-    "ko": "Piz Albris"
+    "ko": "피츠 알브리스"
    },
    "height": 3166,
    "canton": "GR",
@@ -103,7 +103,7 @@
    "flights": [
     2023
    ],
-   "heights": "piz-albris.bin",
+   "heights": "piz-albris.json",
    "relief": "piz-albris-relief.webp",
    "source": "Source: Federal Office of Topography swisstopo (swissALTI3D)"
   }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>CHIRAL SPORTS chalk</title>
-<meta name="claude:search" content="Shop website for CHIRAL SPORTS liquid chalk. Visitors turn a 3D model of the black Edition 00 tube, fill a cart, look at three Swiss mountains in 3D, slide one hand over the other and browse a photo feed of climbing, bouldering and calisthenics. White, black and one pink, large photographs, in English, German, Chinese and Korean.">
+<meta name="claude:search" content="Shop website for CHIRAL SPORTS liquid chalk. Visitors turn and squeeze a 3D model of the black Edition 00 tube, fill a cart, look at three Swiss mountains in 3D, slide one hand over the other and browse a photo feed of climbing, bouldering and calisthenics. White, black and one pink, large photographs, in English, German, Chinese and Korean.">
 <meta name="description" content="Liquid chalk for climbing, bouldering and calisthenics. Edition 00, 100 ml, every tube numbered by hand.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#D54051">
@@ -13,6 +13,9 @@
 <link rel="preload" href="fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js"}}</script>
+<link rel="modulepreload" href="js/tube.js">
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="modulepreload" href="vendor/three/three.core.min.js">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -28,7 +31,7 @@
 
 <a class="skip" href="#content" data-t="skip">Skip to content</a>
 
-<header class="top" data-tone="clear">
+<header class="top" data-tone="pink">
   <a class="logo" href="#home" data-ta="aria-label:a.home" aria-label="CHIRAL SPORTS, home"><svg viewBox="0 0 897.49 148" aria-hidden="true"><use href="#s-lockup"/></svg></a>
   <nav class="nav" data-ta="aria-label:a.nav" aria-label="Main">
     <a href="#edition-00" data-t="nav.chalk">Chalk</a>
@@ -45,23 +48,11 @@
 <!-- ================================================================ home -->
 <div class="view" data-view="home">
 
-  <section class="hero" data-tone="clear">
-    <picture>
-      <source media="(max-aspect-ratio: 1/1)" srcset="img/hero-tall-s.webp 563w, img/hero-tall.webp 1152w" sizes="100vw" width="1152" height="2048">
-      <img src="img/hero-wide.webp" srcset="img/hero-wide-s.webp 1000w, img/hero-wide.webp 2048w" sizes="100vw" width="2048" height="1152" fetchpriority="high" data-ta="alt:alt.hero" alt="A climber on a granite boulder in front of snowy mountains. In front of it stands the black CHIRAL SPORTS tube.">
-    </picture>
-    <video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
-    <div class="hero-text">
-      <h1><span data-t="hero.1">Chalk for left hands.</span> <span data-t="hero.2">And for right hands.</span></h1>
-      <div class="hero-go"><a class="btn" href="#edition-00" data-t="hero.cta">See the tube</a><button class="play" type="button" data-play hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-pause" d="M5 3h4v14H5zM11 3h4v14h-4z"/><path class="i-play" d="M5 2.5v15L17 10z"/></svg></button></div>
-    </div>
-  </section>
-
-  <section class="prod" data-tone="white">
-    <h2 class="giant" aria-label="Edition 00"><span>Edition</span><span>00</span></h2>
-    <div class="tube" data-tube="home" tabindex="0" role="img" data-ta="aria-label:alt.tube3d" aria-label="3D model of the Edition 00 tube. Drag or use the left and right arrow keys to turn it."><img src="img/tube-front.webp" width="900" height="1500" loading="lazy" alt=""></div>
+  <section class="prod" data-tone="pink">
+    <h1 class="giant" aria-label="Edition 00"><span>Edition</span><span>00</span></h1>
+    <div class="tube" data-tube="home" tabindex="0" role="img" data-ta="aria-label:alt.tube3d" aria-label="3D model of the Edition 00 tube. Drag or use the left and right arrow keys to turn it."><img src="img/tube-front.webp" width="900" height="1500" fetchpriority="high" alt=""></div>
     <div class="prod-text">
-      <p class="big" data-t="prod.text">Liquid chalk, 100 ml. Every tube numbered by hand.</p>
+      <p class="big" data-t="prod.text">Liquid chalk, 100&nbsp;ml. Every tube numbered by hand.</p>
       <a class="more" href="#edition-00" data-t="prod.more">Look closer</a>
     </div>
     <div class="prod-buy">
@@ -70,10 +61,22 @@
     </div>
   </section>
 
+  <section class="hero" data-tone="white">
+    <picture>
+      <source media="(max-aspect-ratio: 1/1)" srcset="img/hero-tall-s.webp 563w, img/hero-tall.webp 1152w" sizes="100vw" width="1152" height="2048">
+      <img src="img/hero-wide.webp" srcset="img/hero-wide-s.webp 1000w, img/hero-wide.webp 2048w" sizes="100vw" width="2048" height="1152" loading="lazy" data-ta="alt:alt.hero" alt="A climber on a granite boulder in front of snowy mountains. In front of it stands the black CHIRAL SPORTS tube.">
+    </picture>
+    <video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+    <div class="hero-text">
+      <h2><span data-t="hero.1">Chalk for left hands.</span> <span data-t="hero.2">And for right hands.</span></h2>
+      <div class="hero-go"><button class="play" type="button" data-play hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-pause" d="M5 3h4v14H5zM11 3h4v14h-4z"/><path class="i-play" d="M5 2.5v15L17 10z"/></svg></button></div>
+    </div>
+  </section>
+
   <section class="hands" data-tone="pink">
     <div class="hands-text">
       <h2 data-t="hands.title">Put your left hand on your right.</h2>
-      <p data-t="hands.text">Chiral comes from the Greek word for hand. Left and right are mirror images: same shape, and still one never covers the other.</p>
+      <p data-t="hands.text">Chiral comes from the Greek word for hand. Left and right are mirror images: same shape, and still, however you turn one, it never becomes the other.</p>
       <label for="hand-range" data-t="hands.label">Slide the left hand over</label>
       <input id="hand-range" type="range" min="0" max="100" value="0" step="1">
       <output for="hand-range" aria-live="polite" data-hand-out></output>
@@ -87,18 +90,18 @@
   <section class="trio" data-tone="white">
     <h2 data-t="trio.title">Three ways to use up a tube.</h2>
     <ul class="row" tabindex="0" data-ta="aria-label:trio.title" aria-label="Three ways to use up a tube.">
-      <li><img src="img/climb-arete-s.webp" srcset="img/climb-arete-s.webp 800w, img/climb-arete.webp 1638w" sizes="(min-width: 900px) 34vw, 84vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.arete" alt="A climber in a CHIRAL SPORTS shirt high above a glacier">
-        <h3 data-t="trio.climb">Climbing</h3><p data-t="trio.climb.p">Left hand, right hand, and again for four hundred metres.</p></li>
-      <li><img src="img/boulder-forest-s.webp" srcset="img/boulder-forest-s.webp 800w, img/boulder-forest.webp 1638w" sizes="(min-width: 900px) 34vw, 84vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.forest" alt="A climber hanging under a boulder roof in an autumn forest">
-        <h3 data-t="trio.boulder">Bouldering</h3><p data-t="trio.boulder.p">Four moves. All of them the hard one.</p></li>
-      <li><img src="img/lever-lake-s.webp" srcset="img/lever-lake-s.webp 800w, img/lever-lake.webp 1638w" sizes="(min-width: 900px) 34vw, 84vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.lever" alt="An athlete holding a front lever on a bar beside a mountain lake">
-        <h3 data-t="trio.cali">Calisthenics</h3><p data-t="trio.cali.p">One bar, one lake, all of your weight.</p></li>
+      <li><a href="#feed" data-filter="climb"><img src="img/climb-arete-s.webp" srcset="img/climb-arete-s.webp 800w, img/climb-arete.webp 1638w" sizes="(min-width: 900px) 34vw, 84vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.arete" alt="A climber in a CHIRAL SPORTS shirt high above a glacier">
+        <h3 data-t="trio.climb">Climbing</h3><p data-t="trio.climb.p">Left hand, right hand, and again for four hundred metres.</p></a></li>
+      <li><a href="#feed" data-filter="boulder"><img src="img/boulder-forest-s.webp" srcset="img/boulder-forest-s.webp 800w, img/boulder-forest.webp 1638w" sizes="(min-width: 900px) 34vw, 84vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.forest" alt="A climber hanging under a boulder roof in an autumn forest">
+        <h3 data-t="trio.boulder">Bouldering</h3><p data-t="trio.boulder.p">Four moves. All of them the hard one.</p></a></li>
+      <li><a href="#feed" data-filter="cali"><img src="img/lever-lake-s.webp" srcset="img/lever-lake-s.webp 800w, img/lever-lake.webp 1638w" sizes="(min-width: 900px) 34vw, 84vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.lever" alt="An athlete holding a front lever on a bar beside a mountain lake">
+        <h3 data-t="trio.cali">Calisthenics</h3><p data-t="trio.cali.p">One bar, one lake, all of your weight.</p></a></li>
     </ul>
     <div class="arrows" data-arrows><button type="button" class="round" data-dir="-1" data-ta="aria-label:a.prev" aria-label="Previous"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 3.5 6 10l6.5 6.5"/></svg></button><button type="button" class="round" data-dir="1" data-ta="aria-label:a.next" aria-label="Next"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 3.5 14 10l-6.5 6.5"/></svg></button></div>
   </section>
 
   <section class="use" data-tone="black">
-    <img src="img/squeeze-s.webp" srcset="img/squeeze-s.webp 800w, img/squeeze.webp 1638w" sizes="(min-width: 900px) 50vw, 100vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.squeeze" alt="Two hands squeeze white liquid chalk from the black tube into a palm">
+    <img src="img/squeeze-s.webp" srcset="img/squeeze-s.webp 800w, img/squeeze.webp 1638w" sizes="(min-width: 900px) 50vw, 100vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.squeeze" alt="One hand squeezes white liquid chalk from the black tube into the palm of the other">
     <div class="use-text">
       <h2 data-t="use.title">A small amount is enough.</h2>
       <ol><li data-t="use.1">Shake the tube.</li><li data-t="use.2">Squeeze a little into dry hands.</li><li data-t="use.3">Rub it in, fingers too.</li><li data-t="use.4">Let it dry. Climb.</li></ol>
@@ -109,17 +112,17 @@
   <section class="peaks" data-tone="pink">
     <div class="peaks-text">
       <h2 data-t="peaks.title">Three mountains, cut from chalk.</h2>
-      <p data-t="peaks.text">Real Swiss terrain, true to scale. Drag to turn it.</p>
+      <p data-t="peaks.text">Real terrain from Swiss survey data, true to scale. Drag to turn it.</p>
       <div class="peak-list" role="group" data-ta="aria-label:a.peaks" aria-label="Choose a mountain"></div>
-      <p class="credit">Source: Federal Office of Topography swisstopo</p>
+      <p class="credit" data-t="peaks.source">Source: Federal Office of Topography swisstopo</p>
     </div>
-    <div class="peaks-stage"><div class="peaks-3d" data-peaks></div><div class="peak-tag" hidden aria-hidden="true"></div></div>
+    <div class="peaks-stage"><div class="peaks-3d" data-peaks tabindex="0" role="group" data-ta="aria-label:alt.peaks3d" aria-label="3D model of the mountain. Drag or use the left and right arrow keys to turn it."></div><div class="peak-tag" hidden aria-hidden="true"></div></div>
   </section>
 
   <section class="wide" data-tone="white">
     <picture>
       <source media="(max-width: 899px)" srcset="img/handstand-s.webp 800w, img/handstand.webp 1638w" sizes="100vw" width="1638" height="2048">
-      <img src="img/approach.webp" srcset="img/approach-s.webp 1000w, img/approach.webp 2048w" sizes="100vw" width="2048" height="1360" loading="lazy" data-ta="alt:alt.wide" alt="Mountains at first light">
+      <img src="img/approach.webp" srcset="img/approach-s.webp 1000w, img/approach.webp 2048w" sizes="100vw" width="2048" height="1360" loading="lazy" data-wide data-ta="alt:alt.wide" alt="Three climbers with crash pads walk towards snowy mountains">
     </picture>
   </section>
 
@@ -142,11 +145,11 @@
   <section class="item" data-tone="pink">
     <div class="item-stage">
       <div class="tube" data-tube="item" tabindex="0" role="img" data-ta="aria-label:alt.tube3d" aria-label="3D model of the Edition 00 tube. Drag or use the left and right arrow keys to turn it."><img src="img/tube-front.webp" width="900" height="1500" alt=""></div>
-      <div class="seg" role="group" data-ta="aria-label:a.side" aria-label="Side of the tube"><button type="button" data-side="front" aria-pressed="true" data-t="item.front">Front</button><button type="button" data-side="back" aria-pressed="false" data-t="item.back">Back</button></div>
+      <div class="seg"><div role="group" data-ta="aria-label:a.side" aria-label="Side of the tube"><button type="button" data-side="front" aria-pressed="true" data-t="item.front">Front</button><button type="button" data-side="back" aria-pressed="false" data-t="item.back">Back</button></div><button class="squeeze" type="button" data-squeeze data-t="item.squeeze">Squeeze</button></div>
     </div>
     <div class="item-info">
       <h1>Edition 00</h1>
-      <p class="big" data-t="item.sub">Liquid chalk, 100 ml / 3.4 fl oz</p>
+      <p class="big" data-t="item.sub">Liquid chalk, 100&nbsp;ml / 3.4 fl oz</p>
       <p data-t="item.text">A soft black tube with pink print and a flip-top cap. Every tube gets its own number, written on by hand.</p>
       <div class="buy">
         <div class="step" data-step="item"><button type="button" data-d="-1" data-ta="aria-label:a.less" aria-label="One less">−</button><output aria-live="polite" data-qty>1</output><button type="button" data-d="1" data-ta="aria-label:a.more" aria-label="One more">+</button></div>
@@ -155,12 +158,12 @@
       <p class="note" data-t="buy.closed">Price announced when the shop opens. You can already fill the cart; nothing is charged.</p>
       <details open><summary data-t="item.use">How to use it</summary><p data-t="item.use.p">Shake well before use. Put a small amount on dry hands, rub it in evenly and let it dry. Close the cap tightly after use.</p></details>
       <details><summary data-t="item.in">What's in it</summary><p data-t="item.in.p">Magnesium carbonate, aqua, SD alcohol, carbomer, hydroxypropylcellulose, benzoin resin, colophony.</p></details>
-      <details><summary data-t="item.know">Good to know</summary><p data-t="item.know.1">For external use only. Avoid contact with eyes or broken skin. Keep out of reach of children. Do not expose to fire or heat.</p><p data-t="item.know.2">It contains resin (benzoin and colophony). Some gyms don't allow resin, so ask yours first.</p></details>
+      <details><summary data-t="item.know">Good to know</summary><p data-t="item.know.1">For external use only. Avoid contact with eyes or broken skin. Keep out of reach of children. Do not expose to fire or heat.</p><p data-t="item.know.2">It contains resin (benzoin and colophony), and resin can cause a skin allergy. Some gyms and crags don't allow it, so ask first.</p></details>
     </div>
   </section>
   <section class="real" data-tone="white">
     <h2 data-t="real.title">Now in real life.</h2>
-    <figure><img src="img/real-pair.webp" width="904" height="986" loading="lazy" data-ta="alt:alt.pair" alt="Front and back of the real CHIRAL SPORTS tube on a red floor"><figcaption data-t="real.pair">Front and back, on a red floor. Real photo.</figcaption></figure>
+    <figure><img src="img/real-pair.webp" width="904" height="986" loading="lazy" data-ta="alt:alt.pair" alt="Front and back of the real CHIRAL SPORTS tube on a red floor"><figcaption data-t="real.pair">Front and back, still without a number. Real photo.</figcaption></figure>
     <figure><img src="img/real-flatlay-s.webp" srcset="img/real-flatlay-s.webp 744w, img/real-flatlay.webp 1392w" sizes="(min-width: 900px) 50vw, 100vw" width="1392" height="1684" loading="lazy" data-ta="alt:alt.flatlay" alt="The tube on gravel between a black band, a belt and a wrap with the CHIRAL SPORTS logo"><figcaption data-t="real.flatlay">On the ground, with the rest of the kit. Real photo.</figcaption></figure>
   </section>
   <section class="wide tall" data-tone="white">
@@ -182,7 +185,7 @@
 <div class="view" data-view="about" hidden>
   <section class="about-top" data-tone="pink">
     <h1 data-t="about.title">Same shape. Never the same.</h1>
-    <p class="big" data-t="about.lead">Your left and your right hand are mirror images. You can turn them any way you like, one will never cover the other. That is what chiral means. The word comes from the Greek for hand.</p>
+    <p class="big" data-t="about.lead">Your left and your right hand are mirror images. However you turn one, it never becomes the other. That is what chiral means. The word comes from the Greek for hand.</p>
   </section>
   <section class="about-pair" data-tone="white">
     <img src="img/portrait-s.webp" srcset="img/portrait-s.webp 800w, img/portrait.webp 1638w" sizes="(min-width: 900px) 50vw, 100vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.portrait" alt="A climber with chalked hands sits on granite and holds the tube">
@@ -190,7 +193,7 @@
       <h2 data-t="about.what">So we make chalk.</h2>
       <p data-t="about.what.p">Climbing, bouldering and calisthenics are all left hand, right hand, left hand. Both should be dry.</p>
       <p data-t="about.what.p2">The first chalk is Edition 00. The next one will be called Bockig.</p>
-      <a class="more" href="#edition-00" data-t="prod.more">Look closer</a>
+      <a class="more" href="#edition-00">Edition 00</a>
     </div>
   </section>
   <section class="about-mark" data-tone="white">
@@ -204,11 +207,11 @@
     </ol>
   </section>
   <section class="logos" data-tone="white" data-ta="aria-label:a.logos" aria-label="Logos">
-    <div class="on-ink"><svg viewBox="0 0 162 212.71" role="img" aria-label="CHIRAL SPORTS ibex, front"><use href="#s-ibex"/></svg></div>
-    <div class="on-pink"><svg viewBox="0 0 165 172" role="img" aria-label="CHIRAL SPORTS ibex, profile"><use href="#s-profile"/></svg></div>
-    <div class="on-white"><svg viewBox="0 0 273 290" role="img" aria-label="CHIRAL SPORTS ibex on a peak"><use href="#s-peak"/></svg></div>
-    <div class="on-pink"><svg viewBox="0 0 200 200" role="img" aria-label="CHIRAL SPORTS ibex seal"><use href="#s-seal"/></svg></div>
-    <div class="on-white long"><svg viewBox="0 0 897.49 148" role="img" aria-label="CHIRAL SPORTS ibex with wordmark"><use href="#s-lockup"/></svg></div>
+    <div class="on-ink"><svg viewBox="0 0 162 212.71" role="img" data-ta="aria-label:logo.1" aria-label="CHIRAL SPORTS ibex, front"><use href="#s-ibex"/></svg></div>
+    <div class="on-pink"><svg viewBox="0 0 165 172" role="img" data-ta="aria-label:logo.2" aria-label="CHIRAL SPORTS ibex, profile"><use href="#s-profile"/></svg></div>
+    <div class="on-white"><svg viewBox="0 0 273 290" role="img" data-ta="aria-label:logo.3" aria-label="CHIRAL SPORTS ibex on a peak"><use href="#s-peak"/></svg></div>
+    <div class="on-pink"><svg viewBox="0 0 200 200" role="img" data-ta="aria-label:logo.4" aria-label="CHIRAL SPORTS ibex seal"><use href="#s-seal"/></svg></div>
+    <div class="on-white long"><svg viewBox="0 0 897.49 148" role="img" data-ta="aria-label:logo.5" aria-label="CHIRAL SPORTS ibex with wordmark"><use href="#s-lockup"/></svg></div>
   </section>
   <section class="wide" data-tone="white">
     <img src="img/ibex-dawn.webp" srcset="img/ibex-dawn-s.webp 1000w, img/ibex-dawn.webp 2048w" sizes="100vw" width="2048" height="1152" loading="lazy" data-ta="alt:alt.dawn" alt="An ibex on a ridge at dawn">
@@ -220,12 +223,12 @@
   <img src="img/clap.webp" srcset="img/clap-s.webp 1000w, img/clap.webp 2048w" sizes="(min-width: 900px) 50vw, 100vw" width="2048" height="1360" data-ta="alt:alt.clap" alt="Chalked hands in a cloud of white dust">
   <div class="story-text">
     <h1 data-t="s1.title">How liquid chalk works</h1>
-    <p class="big" data-t="s1.lead">It is chalk in alcohol. The alcohol leaves, the chalk stays.</p>
+    <p class="big" data-t="s1.lead">It is chalk in water and alcohol. Both dry off, the chalk stays.</p>
     <ol>
       <li><h2 data-t="s1.1">Shake</h2><p data-t="s1.1.p">The chalk settles at the bottom of the tube. Shake it until it is one liquid again.</p></li>
       <li><h2 data-t="s1.2">Squeeze</h2><p data-t="s1.2.p">Put a small amount into one dry palm. Less than you think.</p></li>
       <li><h2 data-t="s1.3">Rub</h2><p data-t="s1.3.p">Spread it evenly over both palms, between the fingers and onto the fingertips.</p></li>
-      <li><h2 data-t="s1.4">Wait</h2><p data-t="s1.4.p">The alcohol evaporates and leaves a thin white layer on your skin. Stay away from flames until your hands are dry.</p></li>
+      <li><h2 data-t="s1.4">Wait</h2><p data-t="s1.4.p">Water and alcohol evaporate and leave a thin white layer on your skin. Stay away from flames until your hands are dry.</p></li>
       <li><h2 data-t="s1.5">Climb</h2><p data-t="s1.5.p">Take more when the layer is gone. And close the cap tightly, or you will soon own a tube of ordinary chalk.</p></li>
     </ol>
     <a class="btn" href="#edition-00">Edition 00</a>
@@ -246,7 +249,7 @@
 </article>
 
 <article class="view story" data-view="story-ibex" hidden data-tone="white">
-  <img src="img/ibex-wall.webp" srcset="img/ibex-wall-s.webp 1000w, img/ibex-wall.webp 2048w" sizes="(min-width: 900px) 50vw, 100vw" width="2048" height="1360" data-ta="alt:alt.ibexwall" alt="An ibex on a steep rock face">
+  <img src="img/ibex-wall.webp" srcset="img/ibex-wall-s.webp 1000w, img/ibex-wall.webp 2048w" sizes="(min-width: 900px) 50vw, 100vw" width="2048" height="1360" data-ta="alt:alt.ibexwall" alt="Four ibex on a steep rock face">
   <div class="story-text">
     <h1 data-t="s3.title">What an ibex knows about footwork</h1>
     <p class="big" data-t="s3.lead">A male Alpine ibex can weigh a hundred kilos. It climbs without shoes, without a rope and without chalk.</p>
@@ -254,7 +257,7 @@
     <p data-t="s3.2">At the Cingino dam in northern Italy, ibex walk up a wall that is almost vertical, only to lick salts off the stones.</p>
     <p data-t="s3.3">They nearly disappeared. In the early 19th century about a hundred were left, all of them around Gran Paradiso in Italy. Switzerland began to release ibex again in 1911. One of the country's largest colonies now lives at Piz Albris above Pontresina.</p>
     <p data-t="s3.4">What we take from it: look at your feet, trust small edges, don't hurry.</p>
-    <a class="more" href="#about" data-t="s3.more">Why our mark is a horn</a>
+    <a class="more" href="#about" data-t="s3.more">See the ibex in our mark</a>
   </div>
 </article>
 </main>

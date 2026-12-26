@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the terrain for the 3D mountains (site/data/peaks.json, <id>.bin, <id>-relief.webp).
+"""Builds the terrain for the 3D mountains (site/data/peaks.json, <id>.json, <id>-relief.webp).
 
 How to run (Python 3.10+, needs the internet; downloads about 100 MB once into the cache folder):
 
@@ -13,11 +13,12 @@ Real terrain, nothing invented:
     three blocks are swisstopo data throughout; the script refuses to run into a gap.
 
 Output per mountain (row 0 = north, column 0 = west, LV95 / EPSG:2056 axes):
-  <id>.bin          GRID x GRID little-endian Uint16, metres = min + v / 65535 * (max - min)
+  <id>.json         { data }: base64 of GRID x GRID little-endian Uint16, metres = min + v / 65535 * (max - min)
   <id>-relief.webp  grey atlas, three square planes one below the other:
                     slope to the east, slope to the north, sky view (fine ambient occlusion)
 """
 import argparse
+import base64
 import io
 import json
 import math
@@ -150,7 +151,7 @@ def build(p, out, cache):
     g[r, c] = top
     lo, hi = float(g.min()), float(g.max())
     q = np.round((g - lo) / (hi - lo) * 65535).astype('<u2')
-    (out / f"{p['id']}.bin").write_bytes(q.tobytes())
+    (out / f"{p['id']}.json").write_text(json.dumps({'data': base64.b64encode(q.tobytes()).decode()}))
 
     # shading planes from the fine surface
     cell = ext / RELIEF
@@ -165,13 +166,13 @@ def build(p, out, cache):
     im.convert('RGB').save(out / relief, quality=64, method=6)
 
     lon, lat = to_wgs.transform(se, sn)
-    kb = ' + '.join(f'{(out / n).stat().st_size / 1024:.0f}' for n in (f"{p['id']}.bin", relief))
+    kb = ' + '.join(f'{(out / n).stat().st_size / 1024:.0f}' for n in (f"{p['id']}.json", relief))
     print(f"{p['id']}: {lo:.1f}..{hi:.1f} m, summit {top:.1f} m at node {r},{c}, flights {years}, {kb} KB")
     return dict(
         id=p['id'], name=p['name'], names=p['names'], height=p['height'], canton=p['canton'], region=p['region'],
         lat=round(lat, 5), lon=round(lon, 5), lv95=[round(se), round(sn)],
         extent=ext, min=round(lo, 2), max=round(hi, 2), summit=[int(c), int(r)], summitHeight=round(top, 1),
-        view=p['view'], flights=years, heights=f"{p['id']}.bin", relief=relief,
+        view=p['view'], flights=years, heights=f"{p['id']}.json", relief=relief,
         source='Source: Federal Office of Topography swisstopo (swissALTI3D)')
 
 

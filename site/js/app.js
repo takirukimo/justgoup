@@ -56,14 +56,22 @@ const makers = {
     const { mountTube } = await import('./tube.js');
     const item = host.dataset.tube === 'item';
     return () => {
-      const tube = mountTube(host, { number: 47, angle: item ? 0 : -0.35, fit: item ? 0.9 : 0.94 });
-      if (item) side.tube = tube;
+      const tube = mountTube(host, { number: 47, fit: item ? 0.9 : 0.94, squeeze: item, angle: item && side.now === 'back' ? Math.PI : 0 });
+      if (item) { side.tube = tube; setTimeout(() => tube.nudge(), 1500); }
       return tube;
     };
   },
   async peaks(host) {
     const { mountPeaks } = await import('./peaks.js');
-    return async () => { peaks.api = await mountPeaks(host, { base: './data/', initial: peaks.id, onChange: (p) => peaks.mark(p.id) }); return peaks.api; };
+    return async () => {
+      const first = peaks.id;
+      peaks.api = null;
+      const api = await mountPeaks(host, { base: './data/', initial: first, onChange: (p) => { if (peaks.api) peaks.mark(p.id); } });
+      peaks.api = api;
+      if (peaks.id !== first) api.show(peaks.id); // chosen while it was loading
+      peaks.mark(peaks.id);
+      return api;
+    };
   },
   async ibex(host) {
     const { mountIbex } = await import('./ibex.js');
@@ -81,6 +89,7 @@ function watch3d(view) {
       const kind = 'tube' in host.dataset ? 'tube' : 'peaks' in host.dataset ? 'peaks' : 'ibex';
       const m = { host, gone: false, thing: null };
       mounted.push(m);
+      host.classList.remove('no-3d'); // a second try after a failed load
       makers[kind](host).then(async (make) => {
         if (m.gone) return;
         m.thing = await make();
@@ -102,10 +111,10 @@ history.scrollRestoration = 'manual';
 
 const pageTitle = () => {
   const story = page.startsWith('story-') && $('h1', views[page]);
-  document.title = story ? `${story.textContent}, CHIRAL SPORTS` : t(`title.${page}`);
+  document.title = story ? `${story.textContent} · CHIRAL SPORTS` : t(`title.${page}`);
 };
 function route() {
-  const id = decodeURIComponent(location.hash.slice(1));
+  const id = location.hash.slice(1);
   const next = views[id] ? id : 'home';
   const same = next === page;
   for (const d of $$('dialog[open]')) d.close();
@@ -126,10 +135,13 @@ function route() {
 }
 addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
+  if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // new tab or window
   const a = e.target.closest('a[href^="#"]');
   if (!a || a.classList.contains('skip')) return;
   clicked = true;
-  if (a.getAttribute('href') === (location.hash || '#home')) { e.preventDefault(); route(); }
+  const to = a.getAttribute('href');
+  if (to === (location.hash || '#home')) { e.preventDefault(); route(); }
+  else if (a.closest('dialog') && history.state?.dlg) { e.preventDefault(); location.replace(to); } // takes the place of the dialog's step
 });
 $('.skip').addEventListener('click', (e) => { e.preventDefault(); $('#content').focus(); });
 
@@ -142,7 +154,7 @@ function tone() {
   const y = top.offsetHeight / 2;
   const zones = [...(views[page].dataset.tone ? [views[page]] : $$('[data-tone]', views[page])), $('.foot')];
   const now = zones.find((z) => { const r = z.getBoundingClientRect(); return r.top <= y && r.bottom > y; });
-  if (now) top.dataset.tone = now.dataset.tone === 'clear' && scrollY > 24 ? 'white' : now.dataset.tone;
+  if (now) top.dataset.tone = now.dataset.tone;
 }
 addEventListener('scroll', () => {
   spots[page] = scrollY;
@@ -153,22 +165,22 @@ addEventListener('resize', () => { tone(); hero.check(); });
 /* ---------------------------------------------------------------- start video */
 
 const hero = {
-  video: $('.hero video'), button: $('[data-play]'), want: !calm.matches && !navigator.connection?.saveData, seen: true,
+  video: $('.hero video'), button: $('[data-play]'), want: !calm.matches && !navigator.connection?.saveData, seen: false, broken: false,
   check() {
     if (page !== 'home') { this.video.pause(); return; }
     const src = matchMedia('(max-aspect-ratio: 1/1)').matches ? 'video/hero-tall.mp4' : 'video/hero-wide.mp4';
-    if (this.want && this.video.getAttribute('src') !== src) { this.video.classList.remove('on'); this.video.src = src; }
-    if (this.want && this.seen) this.video.play().catch(() => { this.want = false; this.show(); }); else this.video.pause();
+    if (this.want && this.seen && this.video.getAttribute('src') !== src) { this.broken = false; this.video.classList.remove('on'); this.video.src = src; }
+    if (this.want && this.seen && !this.broken) this.video.play().catch((e) => { if (e.name !== 'NotAllowedError') return; this.want = false; this.show(); }); else this.video.pause();
     this.show();
   },
   show() {
-    this.button.hidden = false;
+    this.button.hidden = this.broken;
     this.button.classList.toggle('off', !this.want);
     this.button.setAttribute('aria-label', t(this.want ? 'a.pause' : 'a.play'));
   },
 };
 hero.video.addEventListener('playing', () => hero.video.classList.add('on'));
-hero.video.addEventListener('error', () => { hero.button.hidden = true; });
+hero.video.addEventListener('error', () => { hero.broken = true; hero.show(); });
 hero.button.addEventListener('click', () => { hero.want = !hero.want; hero.check(); });
 new IntersectionObserver(([e]) => { hero.seen = e.isIntersecting; if (page) hero.check(); }).observe($('.hero'));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) hero.check(); });
@@ -201,7 +213,16 @@ onLang.push(slide);
 
 /* ---------------------------------------------------------------- sideways rows */
 
-const step = (row, dir) => row.scrollBy({ left: dir * (row.firstElementChild?.getBoundingClientRect().width || row.clientWidth), behavior: calm.matches ? 'auto' : 'smooth' });
+const goals = new WeakMap(); // where a running step is heading, so that quick taps add up
+function step(row, dir) {
+  const w = row.children[1] ? row.children[1].offsetLeft - row.children[0].offsetLeft : row.clientWidth;
+  const now = goals.get(row);
+  const from = now?.left ?? row.scrollLeft;
+  const left = Math.min(row.scrollWidth - row.clientWidth, Math.max(0, from + dir * w));
+  clearTimeout(now?.timer);
+  goals.set(row, { left, timer: setTimeout(() => goals.delete(row), 700) });
+  row.scrollTo({ left, behavior: calm.matches ? 'auto' : 'smooth' });
+}
 function arrows(row, box) {
   const [prev, next] = $$('[data-dir]', box);
   const mark = () => { prev.disabled = row.scrollLeft < 8; next.disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 8; };
@@ -224,7 +245,7 @@ const peaks = {
   list: [
     { id: 'matterhorn', height: 4478, names: { en: 'Matterhorn', de: 'Matterhorn', zh: '马特洪峰', ko: '마터호른' } },
     { id: 'eiger', height: 3967, names: { en: 'Eiger', de: 'Eiger', zh: '艾格峰', ko: '아이거' } },
-    { id: 'piz-albris', height: 3166, names: { en: 'Piz Albris', de: 'Piz Albris', zh: 'Piz Albris', ko: 'Piz Albris' } },
+    { id: 'piz-albris', height: 3166, names: { en: 'Piz Albris', de: 'Piz Albris', zh: 'Piz Albris', ko: '피츠 알브리스' } },
   ],
   draw() {
     this.box.replaceChildren(...this.list.map((p) => el('button', { type: 'button', 'data-peak': p.id, 'aria-pressed': p.id === this.id, onclick: () => { this.mark(p.id); this.api?.show?.(p.id); } },
@@ -234,13 +255,13 @@ const peaks = {
   mark(id) {
     this.id = id;
     for (const b of this.box.children) b.setAttribute('aria-pressed', b.dataset.peak === id);
-    const p = this.list.find((q) => q.id === id);
-    this.tag.textContent = `${p.height} m`;
-    this.host.style.backgroundImage = this.host.classList.contains('no-3d') ? `url("data/${id}-relief.webp")` : '';
+    this.host.style.backgroundImage = this.host.classList.contains('no-3d') ? `url("img/peak-${id}.webp")` : '';
   },
 };
 peaks.host.addEventListener('peak-label', ({ detail: d }) => {
   peaks.tag.hidden = false;
+  const height = `${peaks.list.find((p) => p.id === d.id).height} m`; // of the mountain on screen, not of the one still loading
+  if (peaks.tag.textContent !== height) peaks.tag.textContent = height;
   peaks.tag.style.opacity = d.visible ? 1 : 0;
   const w = peaks.tag.offsetWidth;
   const x = Math.min(peaks.host.clientWidth - w - 8, Math.max(8, d.tipX - w / 2));
@@ -253,35 +274,62 @@ onLang.push(() => peaks.draw());
 
 const side = {
   tube: null,
-  set(s, turn) {
+  now: 'front',
+  squeeze(hold) { this.tube?.squeeze(hold); },
+  mark(s) {
+    this.now = s;
     for (const b of $$('[data-side]')) b.setAttribute('aria-pressed', b.dataset.side === s);
-    const flat = $('[data-tube=item] img');
-    flat.src = `img/tube-${s}.webp`;
+  },
+  set(s, turn) {
+    this.mark(s);
+    $('[data-tube=item] img').src = `img/tube-${s}.webp`;
     if (turn) { this.tube?.setAutoRotate(false); this.tube?.setAngle(s === 'back' ? Math.PI : 0, true); }
   },
 };
 for (const b of $$('[data-side]')) b.addEventListener('click', () => side.set(b.dataset.side, true));
+$('[data-tube=item]').addEventListener('tube-side', (e) => side.mark(e.detail));
+{
+  // Hold the button and chalk comes out. A short tap or a click from the keyboard does one whole squeeze.
+  const b = $('[data-squeeze]');
+  let since = 0;
+  let timer = 0;
+  const down = () => { clearTimeout(timer); since = performance.now(); side.squeeze(true); };
+  const up = () => {
+    if (!since) return;
+    const held = performance.now() - since;
+    since = 0;
+    timer = setTimeout(() => side.squeeze(false), held < 350 ? 1900 - held : 0);
+  };
+  b.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    try { b.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
+    down();
+  });
+  for (const end of ['pointerup', 'pointercancel']) b.addEventListener(end, up);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  b.addEventListener('click', (e) => { if (e.detail === 0) { down(); up(); } });
+}
 
 /* ---------------------------------------------------------------- feed */
 
-// size: l = two columns wide. w, h = the full picture; s = width of the small one.
+// alt = key of the description. size: l = two columns wide. w, h = the full picture; s = width of the small one.
 const PICS = {
-  'ibex-wall': { size: 'l', cat: 'mount', w: 2048, h: 1360, s: 1000, story: 'story-ibex' },
-  handstand: { cat: 'cali', w: 1638, h: 2048, s: 800 },
-  portrait: { cat: 'climb', w: 1638, h: 2048, s: 800 },
-  squeeze: { cat: 'chalk', w: 1638, h: 2048, s: 800, story: 'story-liquid-chalk' },
-  clap: { size: 'l', cat: 'chalk', w: 2048, h: 1360, s: 1000, story: 'story-liquid-chalk' },
-  'climb-arete': { cat: 'climb', w: 1638, h: 2048, s: 800 },
-  approach: { size: 'l', cat: 'mount', w: 2048, h: 1360, s: 1000 },
-  'real-pair': { cat: 'chalk', w: 904, h: 986, s: 825 },
-  'boulder-forest': { cat: 'boulder', w: 1638, h: 2048, s: 800 },
-  gym: { size: 'l', cat: 'boulder', w: 2048, h: 1360, s: 1000 },
-  'ibex-dawn': { size: 'l', cat: 'mount', w: 2048, h: 1152, s: 1000, story: 'story-ibex' },
-  'lever-lake': { cat: 'cali', w: 1638, h: 2048, s: 800 },
-  brush: { cat: 'boulder', w: 1638, h: 2048, s: 800, story: 'story-clean-rock' },
-  still: { cat: 'chalk', w: 1638, h: 2048, s: 800 },
-  'real-flatlay': { cat: 'chalk', w: 1392, h: 1684, s: 744 },
-  'hero-tall': { cat: 'boulder', w: 1152, h: 2048, s: 563 },
+  'ibex-wall': { alt: 'alt.ibexwall', size: 'l', cat: 'mount', w: 2048, h: 1360, s: 1000, story: 'story-ibex' },
+  handstand: { alt: 'alt.wide.tall', cat: 'cali', w: 1638, h: 2048, s: 800 },
+  portrait: { alt: 'alt.portrait', cat: 'climb', w: 1638, h: 2048, s: 800 },
+  squeeze: { alt: 'alt.squeeze', cat: 'chalk', w: 1638, h: 2048, s: 800, story: 'story-liquid-chalk' },
+  clap: { alt: 'alt.clap', size: 'l', cat: 'chalk', w: 2048, h: 1360, s: 1000, story: 'story-liquid-chalk' },
+  'climb-arete': { alt: 'alt.arete', cat: 'climb', w: 1638, h: 2048, s: 800 },
+  approach: { alt: 'alt.wide', size: 'l', cat: 'mount', w: 2048, h: 1360, s: 1000 },
+  'real-pair': { alt: 'alt.pair', cat: 'chalk', w: 904, h: 986, s: 825 },
+  'boulder-forest': { alt: 'alt.forest', cat: 'boulder', w: 1638, h: 2048, s: 800 },
+  gym: { alt: 'alt.gym', size: 'l', cat: 'boulder', w: 2048, h: 1360, s: 1000 },
+  'ibex-dawn': { alt: 'alt.dawn', size: 'l', cat: 'mount', w: 2048, h: 1152, s: 1000, story: 'story-ibex' },
+  'lever-lake': { alt: 'alt.lever', cat: 'cali', w: 1638, h: 2048, s: 800 },
+  brush: { alt: 'alt.brush', cat: 'boulder', w: 1638, h: 2048, s: 800, story: 'story-clean-rock' },
+  still: { alt: 'alt.still', cat: 'chalk', w: 1638, h: 2048, s: 800 },
+  'real-flatlay': { alt: 'alt.flatlay', cat: 'chalk', w: 1392, h: 1684, s: 744 },
+  'hero-tall': { alt: 'alt.hero', cat: 'boulder', w: 1152, h: 2048, s: 563 },
 };
 const STORIES = { 'story-ibex': ['s3.title', 'mount'], 'story-liquid-chalk': ['s1.title', 'chalk'], 'story-clean-rock': ['s2.title', 'boulder'] };
 const FEED = ['ibex-wall', 'story-ibex', 'handstand', 'portrait', 'squeeze', 'clap', 'story-liquid-chalk', 'climb-arete', 'approach', 'real-pair', 'boulder-forest', 'gym',
@@ -291,26 +339,41 @@ let filter = 'all';
 
 function picture(id, sizes) {
   const p = PICS[id];
-  return el('img', { alt: '', width: p.w, height: p.h, loading: 'lazy', decoding: 'async', sizes, srcset: `img/${id}-s.webp ${p.s}w, img/${id}.webp ${p.w}w`, src: `img/${id}-s.webp` });
+  return el('img', { alt: t(p.alt), width: p.w, height: p.h, loading: 'lazy', decoding: 'async', sizes, srcset: `img/${id}-s.webp ${p.s}w, img/${id}.webp ${p.w}w`, src: `img/${id}-s.webp` });
 }
-function tiles(ids) {
+function tiles(ids, large) {
   const pics = ids.filter((id) => PICS[id]);
   return ids.map((id) => {
-    if (STORIES[id]) return el('a', { className: 'tile word', href: `#${id}` }, el('b', { text: t(STORIES[id][0]) }), el('span', { text: t('story.read') }));
+    if (STORIES[id]) {
+      // The story takes the columns that would stay empty: m of 2 on phones, d of 4 on wider screens.
+      const cells = ids.reduce((n, i) => n + (PICS[i]?.size === 'l' ? 2 : 1), 0);
+      const last = id === ids.filter((i) => STORIES[i]).at(-1);
+      const style = last ? `--m:${1 + cells % 2};--d:${1 + (4 - cells % 4) % 4}` : '';
+      return el('a', { className: 'tile word', href: `#${id}`, style }, el('b', { text: t(STORIES[id][0]) }), el('span', { text: t('story.read') }));
+    }
     const p = PICS[id];
     const wide = p.size === 'l';
-    return el('button', { type: 'button', className: `tile ${wide ? 'l' : ''}`, 'aria-label': t('a.open', { a: t(`cap.${id}`) }), onclick: () => box.open(pics, id) },
-      picture(id, wide ? '(min-width: 600px) 50vw, 100vw' : '(min-width: 600px) 25vw, 50vw'));
+    return el('button', { type: 'button', className: `tile ${wide ? 'l' : ''}`, 'data-pic': id, 'aria-label': t('a.open', { a: t(p.alt) }), onclick: () => box.open(pics, id) },
+      picture(id, wide ? '(min-width: 600px) 50vw, 100vw' : large ? '50vw' : '(min-width: 600px) 25vw, 50vw'));
   });
 }
 function drawFeed() {
   const cats = ['all', 'climb', 'boulder', 'cali', 'mount', 'chalk'];
   $('.filters').replaceChildren(...cats.map((c) => el('button', { type: 'button', text: t(`f.${c}`), 'aria-pressed': c === filter, 'data-cat': c, onclick: () => { filter = c; drawFeed(); $(`.filters [data-cat=${c}]`).focus({ preventScroll: true }); } })));
   const show = FEED.filter((id) => filter === 'all' || (PICS[id]?.cat || STORIES[id][1]) === filter);
-  $('[data-grid=feed]').replaceChildren(...tiles(show));
+  const two = show.length === 2;
+  $('[data-grid=feed]').classList.toggle('two', two);
+  $('[data-grid=feed]').replaceChildren(...tiles(show, two));
   $('[data-grid=home]').replaceChildren(...tiles(HOME));
 }
 onLang.push(drawFeed);
+for (const a of $$('[data-filter]')) a.addEventListener('click', () => { filter = a.dataset.filter; drawFeed(); });
+
+// Phones get another picture here than computers, so it needs another description.
+const tallWide = matchMedia('(max-width: 899px)');
+const sayWide = () => $('[data-wide]').setAttribute('alt', t(tallWide.matches ? 'alt.wide.tall' : 'alt.wide'));
+tallWide.addEventListener('change', sayWide);
+onLang.push(sayWide);
 
 const box = {
   dlg: $('#box'), track: $('.track'), n: $('[data-box-n]'), ids: [], mark: null,
@@ -318,12 +381,11 @@ const box = {
     this.ids = ids;
     this.track.replaceChildren(...ids.map((i) => {
       const img = picture(i, '100vw');
-      img.alt = t(`cap.${i}`);
       const cap = el('figcaption', { text: t(`cap.${i}`) });
       if (PICS[i].story) cap.append(' ', el('a', { href: `#${PICS[i].story}`, text: t('story.read') }));
       return el('figure', {}, img, cap);
     }));
-    this.dlg.showModal();
+    popup(this.dlg);
     this.track.scrollLeft = this.track.clientWidth * ids.indexOf(id);
     this.track.focus({ preventScroll: true });
     this.count();
@@ -331,15 +393,24 @@ const box = {
   count() {
     const i = Math.round(this.track.scrollLeft / Math.max(1, this.track.clientWidth));
     this.n.textContent = t('box.of', { a: i + 1, b: this.ids.length });
+    [...this.track.children].forEach((f, k) => { f.inert = k !== i; }); // Tab stays with the picture on screen
     this.mark?.();
   },
 };
 box.mark = arrows(box.track, $('.arrows', box.dlg));
 box.track.addEventListener('scroll', () => box.count(), { passive: true });
 
-/* ---------------------------------------------------------------- dialogs */
+/* ---------------------------------------------------------------- dialogs: one step in the history, so "back" closes them */
 
-for (const b of $$('[data-open]')) b.addEventListener('click', () => { if (b.dataset.open === 'cart') cart.open(); else $(`#${b.dataset.open}`).showModal(); });
+function popup(d) {
+  d.showModal();
+  try { history.pushState({ dlg: d.id }, ''); } catch { /* works without */ }
+}
+for (const d of $$('dialog')) d.addEventListener('close', () => { if (history.state?.dlg === d.id) history.back(); });
+addEventListener('popstate', () => { for (const d of $$('dialog[open]')) d.close(); });
+if (history.state?.dlg) history.replaceState(null, ''); // reloaded with a dialog open
+
+for (const b of $$('[data-open]')) b.addEventListener('click', () => { if (b.dataset.open === 'cart') cart.open(); else popup($(`#${b.dataset.open}`)); });
 for (const b of $$('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
 for (const d of $$('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 matchMedia('(min-width: 900px)').addEventListener('change', () => $('#menu').open && $('#menu').close());
@@ -354,7 +425,7 @@ const cart = {
     store.set('chiral.cart.v1', { 'edition-00': this.qty });
     this.draw();
   },
-  open() { this.asked = false; this.draw(); $('#cart').showModal(); },
+  open() { this.asked = false; this.draw(); popup($('#cart')); },
   stepper(n, min, change) {
     const b = (d, label, sign) => el('button', { type: 'button', text: sign, 'aria-label': t(label), disabled: d < 0 ? n <= min : n >= MAX, onclick: () => change(n + d, d) });
     return el('div', { className: 'step' }, b(-1, 'a.less', '−'), el('output', { text: n }), b(1, 'a.more', '+'));
@@ -368,7 +439,6 @@ const cart = {
       return;
     }
     const row = this.stepper(this.qty, 1, (n, d) => { this.set(n); $$('.cart-body .step button')[d < 0 ? 0 : 1]?.focus(); });
-    row.append();
     const line = el('div', { className: 'line' }, el('img', { src: 'img/tube-front.webp', alt: '', width: 900, height: 1500 }),
       el('div', {}, el('b', { text: 'Edition 00' }), el('span', { text: t('cart.item') }), el('p', { text: t('cart.number') }), row,
         el('button', { type: 'button', className: 'plain', text: t('cart.remove'), onclick: () => { this.set(0); $('.cart-body a')?.focus(); } })));
@@ -400,4 +470,7 @@ pick(1);
 onLang.push(() => { if (page) pageTitle(); });
 const wish = store.get('chiral.lang') || (navigator.languages || [navigator.language || 'en']).map((l) => l.slice(0, 2).toLowerCase()).find((l) => TEXT[l]) || 'en';
 setLang(wish);
+// After a reload the pages are where they were.
+try { if (performance.getEntriesByType('navigation')[0]?.type !== 'navigate') Object.assign(spots, JSON.parse(sessionStorage.getItem('chiral.spots'))); } catch { /* starts at the top */ }
+addEventListener('pagehide', () => { try { sessionStorage.setItem('chiral.spots', JSON.stringify(spots)); } catch { /* starts at the top */ } });
 route();

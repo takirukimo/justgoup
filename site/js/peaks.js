@@ -341,7 +341,7 @@ export async function mountPeaks(host, { base = './data/', initial = 'matterhorn
       image.decoding = 'async';
       image.src = new URL(p.relief, root).href;
       const [buf] = await Promise.all([
-        fetch(new URL(p.heights, root)).then((r) => { if (!r.ok) throw new Error(p.heights); return r.arrayBuffer(); }),
+        fetch(new URL(p.heights, root)).then((r) => { if (!r.ok) throw new Error(p.heights); return r.json(); }).then((d) => Uint8Array.from(atob(d.data), (c) => c.charCodeAt(0)).buffer),
         image.decode(),
       ]);
       const view = new DataView(buf), h = new Float32Array(N * N), k = (p.max - p.min) / 65535;
@@ -427,7 +427,7 @@ export async function mountPeaks(host, { base = './data/', initial = 'matterhorn
   /** Distance and vertical shift that make the block fill the frame at every rotation. */
   function fit(c) {
     const wide = 1 - view.tall;
-    const half = lerp(0.47, 0.72, wide);                              // half width that has to stay visible
+    const half = matchMedia('(min-width: 900px)').matches ? 0.8 : 0.72; // half width that has to stay visible: every corner of the block
     const top = c.tip.y + MARKER, rTip = Math.hypot(c.tip.x, c.tip.z);
     const cam = new THREE.PerspectiveCamera(camera.fov, camera.aspect, 0.1, 40), v = new THREE.Vector3();
     const tanX = Math.tan(camera.fov * Math.PI / 360) * camera.aspect;
@@ -631,21 +631,30 @@ export async function mountPeaks(host, { base = './data/', initial = 'matterhorn
   const release = (e) => {
     if (!hold || e.pointerId !== hold.id) return;
     spin = e.timeStamp - hold.at > 80 ? 0 : clamp(hold.v, -5, 5);
-    if (spin) way = Math.sign(spin);
-    hold = null; dragging = false; idleAt = performance.now() + 1200;
+    autoRotate = false;                                              // turned by hand: it stays where you leave it
+    hold = null; dragging = false;
     canvas.style.cursor = 'grab';
     wake();
   };
   on(canvas, 'pointerup', release);
   on(canvas, 'pointercancel', release);
+  on(host, 'keydown', (e) => {
+    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!dir || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    autoRotate = false;
+    if (calm.matches) yaw += dir * Math.PI / 8; else spin = clamp(spin + dir, -3, 3);
+    wake();
+  });
 
   // -------- life cycle
   const sizes = new ResizeObserver(resize);
   const sight = new IntersectionObserver((e) => { onScreen = e[e.length - 1].isIntersecting; wake(); });
   on(document, 'visibilitychange', wake);
   on(calm, 'change', wake);
-  on(canvas, 'webglcontextlost', (e) => e.preventDefault());
+  on(canvas, 'webglcontextlost', (e) => { e.preventDefault(); canvas.style.visibility = 'hidden'; });
   on(canvas, 'webglcontextrestored', async () => {
+    canvas.style.visibility = '';
     for (const job of cache.values()) { const rec = await job.catch(() => null); if (rec) { rec.relief.dispose(); compose(rec); } }
     bind(); wake();
   });
@@ -662,6 +671,7 @@ export async function mountPeaks(host, { base = './data/', initial = 'matterhorn
     scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     composer.scene.children[0].geometry.dispose(); composer.material.dispose();
     renderer.dispose();
+    renderer.forceContextLoss();
     canvas.remove();
   }
 
@@ -669,6 +679,7 @@ export async function mountPeaks(host, { base = './data/', initial = 'matterhorn
     if (!meta.peaks.some((p) => p.id === wanted)) wanted = meta.peaks[0].id;
     A = await load(wanted);
     await (resize() || place(A));                                    // a host without size yet is framed on its first resize
+    host.classList.remove('no-3d');
     host.append(canvas);
     yaw = heroYaw(A);
     idleAt = performance.now() + 1200;
