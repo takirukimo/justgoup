@@ -23,9 +23,9 @@ const pads = (f, k) => [f[0], [mix(f[0][0], f[2][0], k), mix(f[0][1], f[2][1], k
 const ALL = { lines: [...FINGERS, THUMB].map((f) => [f, 104]), areas: [PALM] };
 const ZONES = {
   boulder: { palm: ALL, spot: [300, 640], size: 0.85 },
-  climb: { palm: { lines: [...FINGERS.map((f) => [pads(f, 0.36), 104]), [pads(THUMB, 0.2), 100]], areas: [] }, spot: [316, 118], size: 0.5 },
+  climb: { palm: { lines: [...FINGERS.map((f) => [pads(f, 0.16), 104]), [pads(THUMB, 0.2), 100]], areas: [] }, spot: [316, 118], size: 0.5 },
   crack: { palm: ALL, back: ALL, spot: [300, 640], size: 1 },
-  bar: { palm: { lines: [...FINGERS.map((f) => [f, 104]), [[[108, 520], [230, 480], [360, 470], [465, 480]], 118]], areas: [] }, spot: [300, 470], size: 0.65 },
+  bar: { palm: { lines: [...FINGERS.map((f) => [f, 104]), [pads(THUMB, 0.45), 100], [[[108, 520], [230, 480], [360, 470], [465, 480]], 118]], areas: [] }, spot: [300, 470], size: 0.65 },
   rings: { palm: { lines: [...ALL.lines, [[[180, 930], [390, 930]], 150]], areas: [PALM] }, spot: [300, 640], size: 0.85 },
 };
 const FLOOD = { lines: [...ALL.lines, [[[160, 960], [410, 960]], 190]], areas: [PALM] };
@@ -104,7 +104,7 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
 
   // hands[0] is the left one. `cover` is how much chalk lies where, per side.
   const hands = [0, 1].map(() => ({ cover: { palm: new Float32Array(GW * GH), back: new Float32Array(GW * GH) }, layer: board(1, 1), of: '', dirty: true }));
-  const now = { near: 0, slide: 0, flip: 0, move: 0, open: 0, squeeze: 0, blob: 0, strand: 0, lift: 0 };
+  const now = { near: 0, slide: 0, flip: 0, move: 0, open: 0, squeeze: 0, blob: 0, strand: 0, low: 0, sx: ZONES[use].spot[0], sy: ZONES[use].spot[1] };
   let id = use, box = { w: 0, h: 0 }, geo = null, raf = 0, last = 0, gone = false;
   let steps = [], held = false, holding = 0, flood = false, wobble = 0;
 
@@ -116,7 +116,7 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
     canvas.height = Math.round(h * dpr);
     const hw = Math.min(w * 0.505, (h * 0.66 * W) / H), hh = (hw * H) / W;
     box = { w, h, dpr };
-    const top = h - hh * 0.985, rest = { x: w / 2, y: top + hh * 0.105 };
+    const top = h - hh * 0.975, rest = { x: w / 2, y: top + hh * 0.105 };
     const th = Math.min(hh * 0.98, rest.y - 8); // tube, from crimp to spout
     geo = { hw, hh, top, th, scale: th / (FRAME.spout - FRAME.top), rest };
     for (const n of hands) {
@@ -133,10 +133,11 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
     const away = geo.hw * (0.5 - 0.42 * now.near) + (i ? -1 : 1) * now.slide * geo.hw * 0.05;
     return box.w / 2 + (i ? 1 : -1) * away; // middle of the hand
   };
-  const spotAt = ([px, py]) => ({ x: handX(0) + (0.5 - px / W) * geo.hw, y: geo.top + (py / H) * geo.hh });
+  const handTop = () => geo.top + now.low * geo.hh;
+  const spotAt = ([px, py]) => ({ x: handX(0) + (0.5 - px / W) * geo.hw, y: handTop() + (py / H) * geo.hh });
   const tubeAt = () => {
-    const s = spotAt(ZONES[id].spot), k = now.move;
-    return { x: mix(geo.rest.x, s.x, k), y: mix(geo.rest.y, s.y - geo.hh * 0.1, k) - now.lift * geo.hh * 0.06, turn: mix(0, -0.16, k) };
+    const s = spotAt([now.sx, now.sy]), k = now.move;
+    return { x: mix(geo.rest.x, s.x, k), y: mix(geo.rest.y, s.y - geo.hh * 0.1, k), turn: mix(0, -0.16, k) };
   };
 
   /* ---------- drawing */
@@ -159,7 +160,7 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
   const drawHand = (i) => {
     const s = side(), squash = Math.max(0.02, Math.abs(Math.cos(Math.PI * now.flip)));
     ctx.save();
-    ctx.translate(handX(i), geo.top + (i ? 1 : -1) * now.slide * geo.hh * 0.035);
+    ctx.translate(handX(i), handTop() + (i ? 1 : -1) * now.slide * geo.hh * 0.035);
     ctx.scale(squash * (mirrored(i, s) ? -1 : 1), 1);
     ctx.drawImage(pics[s][0], -geo.hw / 2, 0, geo.hw, geo.hh);
     ctx.drawImage(layer(hands[i]), -geo.hw / 2, 0, geo.hw, geo.hh);
@@ -255,7 +256,7 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
   const start = () => [
     ...(isClean() ? [] : [cleaned()]),
     ...(now.flip > 0 ? [to(0.4, { flip: 0 })] : []),
-    to(0.42, { move: 1, open: 1, near: 0, slide: 0, lift: 0 }),
+    to(0.42, { move: 1, open: 1, near: 0, slide: 0, low: Math.max(0, 0.205 - ZONES[id].spot[1] / H), sx: ZONES[id].spot[0], sy: ZONES[id].spot[1] }),
   ];
   const rub = () => {
     const z = ZONES[id], much = flood, blob = now.blob;
@@ -263,9 +264,9 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
     const list = [
       { dur: 0.16, run(k) { now.squeeze = Math.min(now.squeeze, 1 - k); now.strand = k < 1 ? now.strand : 0; } },
       to(0.42, { move: 0, open: 0, squeeze: 0 }),
-      to(0.24, { near: 1 }),
+      to(0.24, { near: 1, low: 0.13 }),
       { dur: 1.05, run(k) { now.slide = Math.sin(k * TAU * 2) * (1 - 0.3 * k); now.blob = blob * (1 - smooth(0, 0.45, k)); spread('palm', palmZone, z.spot, k); } },
-      to(0.32, { near: 0, slide: 0, blob: 0 }),
+      to(0.32, { near: 0, slide: 0, blob: 0, low: 0 }),
     ];
     if (z.back || much) {
       list.push(to(0.46, { flip: 1 }), { dur: 0.8, run(k) { now.slide = Math.sin(k * TAU) * 0.6; spread('back', z.back || FLOOD, [300, 600], k); } }, to(0.15, { slide: 0 }));
@@ -280,13 +281,13 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
     return {
       dur: Infinity,
       tick(dt) {
-        const on = dur ? holding < dur : held || holding < 0.4;
+        const on = held || holding < (dur || 0.4), much = held || !dur;
         holding += dt;
         now.squeeze = Math.min(1, now.squeeze + dt * 5);
         if (now.squeeze > 0.5) now.strand = Math.min(1, now.strand + dt * 7);
-        if (now.strand === 1) now.blob = Math.min(dur ? size : 3.4, now.blob + dt * (dur ? size / Math.max(0.2, dur - 0.24) : 1.5));
+        if (now.strand === 1) now.blob = Math.max(now.blob, Math.min(much ? 3.4 : size, now.blob + dt * (much ? 1.5 : size / Math.max(0.2, dur - 0.24))));
         wobble += dt * 9;
-        if (!dur && now.blob > 2.1 && !flood) { flood = true; onMuch(); }
+        if (much && now.blob > 2.1 && !flood) { flood = true; onMuch(); }
         return !on;
       },
     };
@@ -305,7 +306,7 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
   };
   const finish = () => { // without movement: straight to the result
     steps = [];
-    Object.assign(now, { near: 0, slide: 0, move: 0, open: 0, squeeze: 0, blob: 0, strand: 0, lift: 0 });
+    Object.assign(now, { near: 0, slide: 0, move: 0, open: 0, squeeze: 0, blob: 0, strand: 0, low: 0 });
     fade(0);
     const z = ZONES[id];
     now.flip = z.back ? 1 : 0;
@@ -345,13 +346,14 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
   };
   const at = (e) => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   canvas.addEventListener('pointerdown', (e) => {
-    if (steps.length || !geo) return;
+    if (e.button || !e.isPrimary || steps.length || !geo) return;
     rubbing.on = true;
     [rubbing.x, rubbing.y] = at(e);
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!rubbing.on || steps.length) return;
+    if (!e.isPrimary || !rubbing.on || steps.length) return;
+    if (!e.buttons) { rubbing.on = false; return; }
     const [x, y] = at(e), far = Math.hypot(x - rubbing.x, y - rubbing.y), n = Math.max(1, Math.round(far / (geo.hw * 0.035)));
     for (let i = 1; i <= n; i++) dab(mix(rubbing.x, x, i / n), mix(rubbing.y, y, i / n));
     [rubbing.x, rubbing.y] = [x, y];
@@ -378,6 +380,7 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
       if (calm.matches) { finish(); return; }
       if (held) return;
       held = true;
+      if (steps.some((s) => s.tick)) { holding = 0; if (flood) onMuch(); return; } // on its way or squeezing already: go on
       flood = false;
       Object.assign(now, { blob: 0, strand: 0 });
       go([...start(), squeeze(0), ...later(rub)]);
@@ -386,7 +389,7 @@ export async function mountUses(host, { base = './img/', use = 'boulder', onMuch
     wash() {
       held = flood = false;
       if (calm.matches) { fade(0); now.flip = 0; draw(); return; }
-      go([to(0.2, { move: 0, open: 0, squeeze: 0, strand: 0, blob: 0, near: 0, slide: 0 }), cleaned(), ...(now.flip > 0 ? [to(0.4, { flip: 0 })] : [])]);
+      go([to(0.2, { move: 0, open: 0, squeeze: 0, strand: 0, blob: 0, near: 0, slide: 0, low: 0 }), cleaned(), ...(now.flip > 0 ? [to(0.4, { flip: 0 })] : [])]);
     },
     get busy() { return steps.length > 0; },
     /** Where the tube stands when nothing happens, for the button on top of it. */

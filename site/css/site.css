@@ -137,8 +137,8 @@ input[type=range]:focus-visible { outline-offset: -4px; }
 .uses { background: var(--pink); color: var(--white); padding: 72px 0 0; display: flex; flex-direction: column; overflow: clip; }
 .uses h2 { padding: 0 var(--g) 26px; }
 .uses-pic { position: relative; height: min(66vw, 70svh); overflow: clip; background: #B73544; }
-.uses-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; }
-.uses-pic img.on { opacity: 1; }
+.uses-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+.uses-pic img.on { opacity: 1; visibility: visible; }
 .uses-pic [data-use=boulder] { object-position: 50% 74%; }
 .uses-pic [data-use=climb] { object-position: 50% 6%; }
 .uses-pic [data-use=crack] { object-position: 50% 24%; }
@@ -152,13 +152,14 @@ input[type=range]:focus-visible { outline-offset: -4px; }
 .uses-say > .on { visibility: visible; }
 .uses-say p { font-size: 18px; line-height: 1.42; font-weight: 500; padding-top: 6px; text-wrap: pretty; }
 .uses-stage { position: relative; height: 122vw; max-height: 700px; margin-top: 18px; user-select: none; -webkit-user-select: none; }
-.uses-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
-.uses-tube { position: absolute; touch-action: none; -webkit-touch-callout: none; border-radius: 12px; }
+.uses-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; cursor: grab; }
+.uses-tube { position: absolute; touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; border-radius: 12px; }
+.uses-tube:focus-visible { outline-offset: -3px; }
 .uses-stage:not(.has-3d) :is(.uses-tube, .uses-hint, .uses-wash) { visibility: hidden; }
 .uses-stage.no-3d { height: 24px; }
 .uses-hint { position: absolute; left: var(--g); top: 0; width: 28%; font-size: 16px; line-height: 1.3; font-weight: 500; pointer-events: none; hyphens: auto; }
-.uses-hint.loud { font-size: 22px; font-weight: 600; line-height: 1.15; }
-.uses-wash { position: absolute; right: var(--g); top: -8px; max-width: 28%; text-align: right; text-decoration: underline; }
+.uses-hint.loud { font-size: 22px; font-weight: 600; line-height: 1.15; hyphens: manual; text-wrap: balance; }
+.uses-wash { position: absolute; right: var(--g); top: -8px; min-width: 44px; max-width: 28%; justify-content: flex-end; text-align: right; text-decoration: underline; }
 
 /* ---------------------------------------------------------------- mountains */
 .peaks { background: var(--pink); color: var(--white); padding: 72px var(--g) 28px; display: flex; flex-direction: column; overflow: clip; }
@@ -343,7 +344,7 @@ dialog::backdrop { background: rgb(14 14 14 / .5); }
   .build svg { height: 20vw; }
 }
 @media (max-width: 899px) and (min-aspect-ratio: 1/1) {
-  .uses-stage { height: max(92svh, 340px); }
+  .uses-stage { height: max(calc(100svh - var(--top)), 320px); }
   .hero img, .hero video { object-position: 50% 50%; }
   .hero-text { left: 33vw; }
 }
@@ -422,9 +423,12 @@ dialog::backdrop { background: rgb(14 14 14 / .5); }
   .uses-say h3 { font-size: clamp(22px, 1.8vw, 30px); }
   .uses-say p { font-size: clamp(18px, 1.35vw, 22px); }
   .uses-stage { grid-area: stage; height: auto; max-height: none; min-height: 480px; margin: var(--top) 0 0; }
-  .uses-hint { font-size: 17px; top: calc(5vw + 40px); left: 69%; }
+  .uses:has(.uses-stage.no-3d) { grid-template-columns: minmax(0, 46fr) 0 minmax(0, 54fr); }
+  .uses:has(.uses-stage.no-3d) .uses-side { padding-right: var(--g); }
+  .uses-stage.no-3d { min-height: 0; }
+  .uses-hint { font-size: 17px; top: calc(5vw + 54px); left: 69%; }
   .uses-hint.loud { font-size: 25px; }
-  .uses-wash { top: calc(5vw - 12px); left: 69%; right: auto; text-align: left; }
+  .uses-wash { top: calc(5vw - 12px); left: 69%; right: auto; justify-content: flex-start; text-align: left; }
 
   .use { display: grid; grid-template-columns: 1fr 1fr; }
   .use img { height: 100%; max-height: 118svh; object-fit: cover; }
@@ -441,6 +445,7 @@ dialog::backdrop { background: rgb(14 14 14 / .5); }
   .peak-list button { min-height: 72px; padding: 0; display: flex; justify-content: space-between; align-items: center; font-size: 26px; font-weight: 600; }
   .peak-list small { font-size: 22px; }
   .peak-tag { font-size: 22px; }
+  .peaks-3d canvas { -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%); mask-image: linear-gradient(90deg, transparent, #000 4%); }
   .credit { order: 0; }
 
   .bockig { display: block; position: relative; min-height: max(min(100svh, 78vw), 640px); padding: 0; }

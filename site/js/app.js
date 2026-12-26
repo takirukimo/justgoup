@@ -79,10 +79,10 @@ const makers = {
   },
   async uses(host) {
     const { mountUses } = await import('./uses.js');
-    return async () => {
+    return async (m) => {
       const api = await mountUses(host, { base: './img/', use: uses.id, onMuch: () => uses.much(true) });
-      uses.ready(api);
-      return { dispose() { uses.api = null; api.dispose(); } };
+      if (!m.gone) uses.ready(api);
+      return { dispose() { if (uses.api === api) uses.api = null; api.dispose(); } };
     };
   },
 };
@@ -100,7 +100,7 @@ function watch3d(view) {
       host.classList.remove('no-3d'); // a second try after a failed load
       makers[kind](host).then(async (make) => {
         if (m.gone) return;
-        m.thing = await make();
+        m.thing = await make(m);
         if (m.gone) m.thing?.dispose?.(); else if ((kind === 'ibex' || kind === 'uses') && !host.classList.contains('no-3d')) host.classList.add('has-3d');
       }).catch(() => host.classList.add('no-3d'));
     }
@@ -256,11 +256,12 @@ const uses = {
     // All five texts lie on top of each other, so the page keeps its height when another one is shown.
     this.say.replaceChildren(...this.ids.map((u) => el('div', { 'data-use': u }, el('h3', { text: t(`uses.${u}.h`) }), el('p', { text: t(`uses.${u}.p`) }))));
     if (!this.pic.children.length) {
-      this.pic.append(...this.ids.map((u) => el('img', { 'data-use': u, width: 1638, height: 2048, loading: 'lazy', decoding: 'async', sizes: '(min-width: 900px) 36vw, 100vw', srcset: `img/use-${u}-s.webp 800w, img/use-${u}.webp 1638w`, src: `img/use-${u}-s.webp` })));
+      this.pic.append(...this.ids.map((u) => el('img', { 'data-use': u, width: 1638, height: 2048, loading: 'lazy', decoding: 'async', sizes: '(min-width: 900px) 36vw, 68vw', srcset: `img/use-${u}-s.webp 800w, img/use-${u}.webp 1638w`, src: `img/use-${u}-s.webp` })));
     }
     for (const i of this.pic.children) i.alt = t(`alt.use-${i.dataset.use}`);
     this.mark();
     this.much(false);
+    this.live.textContent = ''; // never leave a line in the language before
   },
   mark() {
     for (const b of this.tabs.children) b.setAttribute('aria-pressed', b.dataset.use === this.id);
@@ -273,16 +274,17 @@ const uses = {
   },
   pick(id) {
     this.id = id;
-    this.played = true;
     this.mark();
     this.much(false);
     this.live.textContent = `${t(`uses.${id}.h`)}. ${t(`uses.${id}.p`)}`;
-    this.api?.show(id);
+    this.played = false; // plays now, or when the hands come into view
+    this.first();
   },
   ready(api) {
     this.api = api;
     this.cover();
-    if (this.played) api.show(this.id); else this.first();
+    this.played = false;
+    this.first();
   },
   first() { if (this.api && this.seen && !this.played) { this.played = true; this.api.show(this.id); } },
   cover() { // the button lies exactly on the tube
@@ -292,7 +294,7 @@ const uses = {
 };
 onLang.push(() => uses.draw());
 new ResizeObserver(() => requestAnimationFrame(() => uses.cover())).observe(uses.host);
-new IntersectionObserver(([e]) => { uses.seen = e.isIntersecting; uses.first(); }, { threshold: 0.6 }).observe(uses.host);
+new IntersectionObserver((list) => { const e = list.at(-1); uses.seen = e.intersectionRect.height >= 0.75 * Math.min(e.boundingClientRect.height, innerHeight); uses.first(); }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe(uses.host);
 {
   const b = uses.button;
   const down = () => { uses.much(false); uses.played = true; uses.api?.press(); };
@@ -304,7 +306,11 @@ new IntersectionObserver(([e]) => { uses.seen = e.isIntersecting; uses.first(); 
   });
   for (const end of ['pointerup', 'pointercancel']) b.addEventListener(end, up);
   b.addEventListener('contextmenu', (e) => e.preventDefault());
-  b.addEventListener('click', (e) => { if (e.detail === 0) { down(); up(); } }); // keyboard
+  const key = (e) => e.key === 'Enter' || e.key === ' ';
+  b.addEventListener('keydown', (e) => { if (key(e)) { e.preventDefault(); if (!e.repeat) down(); } });
+  b.addEventListener('keyup', (e) => { if (key(e)) { e.preventDefault(); up(); } });
+  b.addEventListener('blur', up);
+  b.addEventListener('click', (e) => { if (e.detail === 0) { down(); up(); } }); // screen readers, voice control
   $('.uses-wash').addEventListener('click', () => { uses.much(false); uses.played = true; uses.api?.wash(); });
 }
 
