@@ -251,6 +251,8 @@ details p { padding-bottom: 18px; max-width: 60ch; }
 .word { width: 100%; height: auto; }
 .foot-cols { display: grid; gap: 26px; padding-top: 40px; }
 .foot nav a { display: flex; align-items: center; min-height: 44px; font-size: 22px; font-weight: 600; text-decoration: none; }
+.foot address { font-style: normal; font-size: 19px; font-weight: 700; line-height: 1.5; }
+.foot address a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; }
 .foot .langs button { font-size: 19px; font-weight: 700; }
 .foot p { font-size: 19px; font-weight: 700; line-height: 1.4; max-width: 34em; }
 
@@ -449,7 +451,10 @@ dialog::backdrop { background: rgb(14 14 14 / .5); }
   .story-text > .big { font-size: clamp(24px, 2vw, 32px); }
 
   .foot { padding: 5vw var(--g) 34px; }
-  .foot-cols { grid-template-columns: 1fr auto minmax(0, 26em); gap: 5vw; padding-top: 5vw; align-items: start; }
+  .foot-cols { grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr) minmax(0, 26em); grid-template-rows: auto 1fr; gap: 14px 3.4vw; padding-top: 5vw; align-items: start; }
+  .foot nav, .foot address { grid-row: span 2; }
+  .foot address { padding-top: 8px; }
+  .foot .langs, .foot-cols > p { grid-column: 3; }
 
   .cart { width: 470px; margin-left: auto; }
   .cart-body { padding-bottom: 28px; }
