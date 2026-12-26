@@ -277,9 +277,12 @@ dialog::backdrop { background: rgb(14 14 14 / .5); }
 .line .plain { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; margin-left: 12px; }
 .cart-end { margin-top: auto; display: grid; gap: 14px; }
 .cart-end .btn { width: 100%; }
+.cart-end .total { display: flex; justify-content: space-between; font-size: 22px; font-weight: 600; }
+.cart-end .total b { font-weight: inherit; }
 .closed { border: 2px solid var(--ink); padding: 16px; font-weight: 500; }
 .closed a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; }
 .empty { margin: auto 0; display: grid; gap: 20px; justify-items: start; }
+.item-info .price { font-weight: 600; }
 .item-info p, .real figcaption, .track figcaption, .foot p { text-wrap: pretty; }
 .empty p { text-wrap: balance; font-size: 34px; line-height: 1.1; font-weight: 600; letter-spacing: var(--tight); }
 .box { width: 100vw; height: 100vh; height: 100dvh; background: var(--ink); color: var(--white); }

@@ -610,7 +610,7 @@ function drawSheet(canvas, { number, numberAt }) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = '#0f0';
-    const [y, w, h] = NUMBER_AT[numberAt] || NUMBER_AT.bottom;
+    const [y, w, h] = NUMBER_AT[numberAt] || NUMBER_AT.middle;
     ctx.translate(front, Y(y));
     ctx.rotate(-0.05);
     writeNumber(ctx, number, -w / 2, -h / 2, w, h);
@@ -1142,7 +1142,7 @@ function loadFont() {
  * @param {HTMLElement} host
  * @param {object} [options]
  * @param {number} [options.number=47]  number written on the front by hand; null leaves it off
- * @param {'bottom'|'middle'|'top'} [options.numberAt='bottom']  where it is written
+ * @param {'bottom'|'middle'|'top'} [options.numberAt='middle']  where it is written
  * @param {boolean} [options.autoRotate=true]  slow idle rotation (never with prefers-reduced-motion)
  * @param {number} [options.angle=0]           start angle in radians: 0 = front, Math.PI = back
  * @param {boolean} [options.interactive=true] horizontal drag with inertia, left/right arrow keys

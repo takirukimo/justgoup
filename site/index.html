@@ -57,7 +57,7 @@
     </div>
     <div class="prod-buy">
       <button class="btn" type="button" data-add="1" data-t="buy.add">Add to cart</button>
-      <p data-t="buy.price">Price announced when the shop opens.</p>
+      <p><b data-price></b> · <span data-t="buy.price">The shop opens soon.</span></p>
     </div>
   </section>
 
@@ -150,12 +150,13 @@
     <div class="item-info">
       <h1>Edition 00</h1>
       <p class="big" data-t="item.sub">Liquid chalk, 100&nbsp;ml / 3.4 fl oz</p>
+      <p class="big price" data-price></p>
       <p data-t="item.text">A soft black tube with pink print and a flip-top cap. Every tube gets its own number, written on by hand.</p>
       <div class="buy">
         <div class="step" data-step="item"><button type="button" data-d="-1" data-ta="aria-label:a.less" aria-label="One less">−</button><output aria-live="polite" data-qty>1</output><button type="button" data-d="1" data-ta="aria-label:a.more" aria-label="One more">+</button></div>
         <button class="btn" type="button" data-add="item" data-t="buy.add">Add to cart</button>
       </div>
-      <p class="note" data-t="buy.closed">Price announced when the shop opens. You can already fill the cart; nothing is charged.</p>
+      <p class="note" data-t="buy.closed">The shop opens soon. You can already fill the cart; nothing is charged.</p>
       <details open><summary data-t="item.use">How to use it</summary><p data-t="item.use.p">Shake well before use. Put a small amount on dry hands, rub it in evenly and let it dry. Close the cap tightly after use.</p></details>
       <details><summary data-t="item.in">What's in it</summary><p data-t="item.in.p">Magnesium carbonate, aqua, SD alcohol, carbomer, hydroxypropylcellulose, benzoin resin, colophony.</p></details>
       <details><summary data-t="item.know">Good to know</summary><p data-t="item.know.1">For external use only. Avoid contact with eyes or broken skin. Keep out of reach of children. Do not expose to fire or heat.</p><p data-t="item.know.2">It contains resin (benzoin and colophony), and resin can cause a skin allergy. Some gyms and crags don't allow it, so ask first.</p></details>
@@ -169,7 +170,7 @@
   <section class="wide tall" data-tone="white">
     <img src="img/still-s.webp" srcset="img/still-s.webp 800w, img/still.webp 1638w" sizes="100vw" width="1638" height="2048" loading="lazy" data-ta="alt:alt.still" alt="The tube with climbing shoes, a brush and tape on a granite slab">
   </section>
-  <div class="bar"><span><b>Edition 00</b><small data-t="buy.short">Price follows</small></span><div class="step" data-step="item"><button type="button" data-d="-1" data-ta="aria-label:a.less" aria-label="One less">−</button><output data-qty>1</output><button type="button" data-d="1" data-ta="aria-label:a.more" aria-label="One more">+</button></div><button class="btn" type="button" data-add="item" data-t="bar.add">Add to cart</button></div>
+  <div class="bar"><span><b>Edition 00</b><small data-price></small></span><div class="step" data-step="item"><button type="button" data-d="-1" data-ta="aria-label:a.less" aria-label="One less">−</button><output data-qty>1</output><button type="button" data-d="1" data-ta="aria-label:a.more" aria-label="One more">+</button></div><button class="btn" type="button" data-add="item" data-t="bar.add">Add to cart</button></div>
 </div>
 
 <!-- ================================================================ feed -->

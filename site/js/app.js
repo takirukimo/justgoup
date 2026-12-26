@@ -418,6 +418,9 @@ matchMedia('(min-width: 900px)').addEventListener('change', () => $('#menu').ope
 /* ---------------------------------------------------------------- cart: kept on this device, no payment yet */
 
 const MAX = 20;
+const PRICE = 18; // Swiss francs per tube, the only place it is written
+const money = (n) => `CHF\u00a0${n}`;
+for (const e of $$('[data-price]')) e.textContent = money(PRICE);
 const cart = {
   qty: Math.min(MAX, Math.max(0, Math.floor(Number(store.get('chiral.cart.v1')?.['edition-00']) || 0))), asked: false, pick: 1,
   set(n) {
@@ -447,7 +450,7 @@ const cart = {
       end.append(el('div', { className: 'closed', role: 'status' }, el('p', { text: t('cart.closed') }),
         el('a', { href: 'https://www.instagram.com/chiralsports/', target: '_blank', rel: 'noopener', text: t('cart.follow') })));
     } else {
-      end.append(el('p', { text: t('buy.price') }), el('button', { type: 'button', className: 'btn', text: t('cart.out'), onclick: () => { this.asked = true; this.draw(); const c = $('.closed'); c.tabIndex = -1; c.focus(); } }));
+      end.append(el('p', { className: 'total' }, el('span', { text: t('cart.total') }), el('b', { text: money(PRICE * this.qty) })), el('p', { text: t('cart.ship') }), el('button', { type: 'button', className: 'btn', text: t('cart.out'), onclick: () => { this.asked = true; this.draw(); const c = $('.closed'); c.tabIndex = -1; c.focus(); } }));
     }
     body.replaceChildren(line, end);
   },
