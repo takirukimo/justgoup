@@ -1,7 +1,8 @@
-// The product: a 100 ml soft squeeze tube standing on its cap, built and printed in code.
+// The product: the black 100 ml CHIRAL SPORTS tube with its flip-top cap, built and printed in code.
+// Proportions, label and print follow photographs of the real tube.
 //
 //   import { mountTube, tubeSnapshot } from './js/tube.js';
-//   const tube = mountTube(host, { number: 17 });
+//   const tube = mountTube(host, { number: 47 });
 //
 // Needs the import map entry "three" -> ./vendor/three/three.module.min.js.
 // Units in here are centimetres; y is up and the floor is y = 0. Angle 0 shows the front, Math.PI the back.
@@ -33,31 +34,27 @@ const WORD_PATHS = [
 
 /* ------------------------------------------------------------------ dimensions (cm) and colours */
 
-const R = 1.9; //          tube radius at the shoulder (38 mm across)
-const CAP_H = 2.5; //      cap height
-const CAP_LINE = 1.66; //  parting line of the cap, above the floor
-const BODY_0 = 2.535; //   where the body starts, a hair above the cap
-const SHOULDER = 0.16; //  height of the short rounded shoulder
-const CRIMP_0 = 14.08; //  where the heat seal starts
+const R = 2; //            tube radius at the shoulder (40 mm across)
+const CAP_R = 1.965; //    the cap is a touch slimmer
+const CAP_H = 2.22; //     cap height
+const CAP_LINE = 0.8; //   parting line above the floor: below it is the lid, above it the collar
+const BODY_0 = 2.29; //    where the body starts, a small gap above the cap
+const SHOULDER = 0.13; //  height of the short rounded shoulder
+const CRIMP_0 = 14.36; //  where the heat seal starts
 const TOP = 15; //         total height
-const CRIMP_B = 0.055; //  half thickness of the seal
-const CRIMP_W = 5.5; //    width of the seal
+const CRIMP_B = 0.05; //   half thickness of the seal
+const CRIMP_W = 6; //      width of the seal
 const GIRTH = 2 * Math.PI * R; // circumference of the sleeve: width of the print sheet
-const SHEET_0 = 2.4; //    the (square) print sheet covers y = SHEET_0 .. SHEET_0 + GIRTH
+const SHEET_0 = 2.25; //   the (square) print sheet covers y = SHEET_0 .. SHEET_0 + GIRTH
+const LABEL = { w: 4.15, y0: 3.94, y1: 12.74, r: 0.16 }; // the label on each side
+const NOTCH = -0.42; //    the thumb notch sits a little to the left of the front, the hinge opposite
 
 const PINK = '#D54051';
-const WHITE = '#FFFFFF';
-const BLACK = '#0E0E0E';
 
-// The page shows raw sRGB (no tone mapping), so for each colour the light is balanced until a face turned to the camera
-// comes out as exactly that colour.
+// The page shows raw sRGB (no tone mapping), so the light is balanced until a face turned to the camera comes out as
+// exactly the colour given here.
 //   even: share of flat light   level: exposure   sheen: reflected light taken off the paint   gloss: reflections
-//   edge: darkening of the turned-away edges (flags beside the set, needed for white on white)
-const VARIANTS = {
-  pink: { body: PINK, ink: WHITE, marker: BLACK, shadow: '#2a0a10', even: 0.6, level: 1.05, sheen: 0.0125, gloss: 1, edge: 0.06 },
-  white: { body: WHITE, ink: PINK, marker: BLACK, shadow: '#101010', even: 0.4, level: 0.88, sheen: 0.01, gloss: 0.7, edge: 0.34 },
-  black: { body: BLACK, ink: WHITE, marker: BLACK, shadow: '#000000', even: 0.6, level: 1.05, sheen: 0.009, gloss: 0.62, edge: 0 },
-};
+const LOOK = { body: '#121212', ink: PINK, marker: '#F4F2EE', shadow: '#000000', even: 0.62, level: 1.12, sheen: 0.0105, gloss: 1.2 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -293,6 +290,30 @@ function bodyArrays() {
   return bodyCache;
 }
 
+// How deep the surface of the cap is cut at angle `a` (0 = middle of the notch) and height y, in cm.
+function capCut(a, y) {
+  // Thumb notch: a wide scoop with a rounded top, running through the parting line.
+  const x = a * CAP_R;
+  const w = 0.76;
+  const y0 = 0.42;
+  const y1 = 1.52;
+  const r = 0.36;
+  const qx = Math.abs(x) - (w - r);
+  const qy = Math.abs(y - (y0 + y1) / 2) - ((y1 - y0) / 2 - r);
+  const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+  const scoop = 1 - smooth(-0.13, 0.005, d);
+  const bowl = 0.17 + 0.09 * smooth(y0, y1, y) + 0.05 * (1 - (x / w) ** 2);
+  let cut = scoop * bowl;
+  // Hinge: a bow-tie shaped window on the other side.
+  const b = Math.abs(Math.abs(a) - Math.PI) * CAP_R;
+  if (b < 1) {
+    const half = 0.055 + 0.19 * Math.pow(clamp(b / 0.74, 0, 1), 1.5);
+    const e = Math.max(b - 0.76, Math.abs(y - CAP_LINE - 0.06) - half);
+    cut += 0.1 * (1 - smooth(-0.055, 0.01, e)) * (0.55 + 0.45 * smooth(0.1, 0.5, b));
+  }
+  return cut;
+}
+
 let capCache = null;
 function capArrays() {
   if (capCache) return capCache;
@@ -305,45 +326,74 @@ function capArrays() {
       add(r + Math.cos(a) * rad, y + Math.sin(a) * rad, Math.cos(a), Math.sin(a), mix(s0, s1, i / n));
     }
   };
-  const g = 0.02; //  half gap of the parting line
-  const gd = 0.07; // its depth
-  const e = 0.018; // its tiny edge radius
-  const f = 0.055; // bevel at the foot
+  const wall = (y0, y1) => {
+    const n = Math.max(1, Math.round((y1 - y0) / 0.026));
+    for (let i = 1; i < n; i++) add(CAP_R, mix(y0, y1, i / n), 1, 0, 1);
+  };
+  const g = 0.011; //  half gap of the parting line
+  const gd = 0.05; //  its depth
+  const e = 0.014; //  its tiny edge radius
+  const f = 0.36; //   the big soft edge at the foot
   add(0, 0, 0, -1, 0.1);
-  add(R - f, 0, 0, -1, 0.3);
-  bevel(R - f, f, f, -90, 0, 0.45, 0.8);
-  add(R, 0.5, 1, 0, 1);
-  bevel(R - e, CAP_LINE - g - e, e, 0, 90, 1, 0.5, 4);
-  add(R - gd, CAP_LINE - g, 0, 1, 0.1);
-  add(R - gd, CAP_LINE - g, 1, 0, 0.05);
-  add(R - gd, CAP_LINE + g, 1, 0, 0.05);
-  add(R - gd, CAP_LINE + g, 0, -1, 0.05);
-  bevel(R - e, CAP_LINE + g + e, e, -90, 0, 0.35, 1, 4);
-  bevel(R - 0.035, CAP_H - 0.035, 0.035, 0, 90, 1, 0.6, 5);
-  add(R - 0.3, CAP_H, 0, 1, 0.04);
-  add(R - 0.3, CAP_H, 1, 0, 0.03);
-  add(R - 0.3, BODY_0 + 0.02, 1, 0, 0.03);
-  const N = 160;
+  add(CAP_R - f, 0, 0, -1, 0.2);
+  bevel(CAP_R - f, f, f, -90, 0, 0.3, 0.95, 16);
+  wall(f, CAP_LINE - g - e);
+  bevel(CAP_R - e, CAP_LINE - g - e, e, 0, 90, 1, 0.5, 4);
+  add(CAP_R - gd, CAP_LINE - g, 0, 1, 0.1);
+  add(CAP_R - gd, CAP_LINE - g, 1, 0, 0.05);
+  add(CAP_R - gd, CAP_LINE + g, 1, 0, 0.05);
+  add(CAP_R - gd, CAP_LINE + g, 0, -1, 0.05);
+  bevel(CAP_R - e, CAP_LINE + g + e, e, -90, 0, 0.35, 1, 4);
+  wall(CAP_LINE + g + e, CAP_H - 0.05);
+  bevel(CAP_R - 0.05, CAP_H - 0.05, 0.05, 0, 90, 1, 0.6, 6);
+  add(CAP_R - 0.3, CAP_H, 0, 1, 0.04);
+  add(CAP_R - 0.3, CAP_H, 1, 0, 0.03);
+  add(CAP_R - 0.3, BODY_0 + 0.02, 1, 0, 0.03);
+  // Columns: dense across the notch and the hinge, coarse in between.
+  const cols = [];
+  const span = (a0, a1, n) => {
+    for (let i = 0; i < n; i++) cols.push(mix(a0, a1, i / n));
+  };
+  const na = 0.5;
+  const ha = 0.46;
+  span(-na, na, 72);
+  span(na, Math.PI - ha, 38);
+  span(Math.PI - ha, Math.PI + ha, 64);
+  span(Math.PI + ha, TAU - na, 38);
+  cols.push(TAU - na);
+  const N = cols.length - 1;
+  const wrap = (a) => (a > Math.PI ? a - TAU : a);
   const pos = [];
   const nor = [];
   const uv = [];
   const ao = [];
   const idx = [];
+  const h = 0.004;
   prof.forEach(([r, y, nr, ny, sh], j) => {
-    for (let i = 0; i <= N; i++) {
-      const a = (i / N) * TAU;
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      pos.push(r * s, y, r * c);
-      nor.push(nr * s, ny, nr * c);
+    cols.forEach((col, i) => {
+      const c = Math.cos(col + NOTCH);
+      const s = Math.sin(col + NOTCH);
+      const a = wrap(col);
+      const outer = r > CAP_R - 0.36 && y > 0.05 && y < CAP_H - 0.02 ? 1 : 0;
+      const cut = outer ? capCut(a, y) : 0;
+      let na_ = 0;
+      let nb = 0;
+      if (outer && nr > 0.3) {
+        na_ = ((capCut(a + h, y) - capCut(a - h, y)) / (2 * h * CAP_R)) * nr;
+        nb = ((capCut(a, y + h) - capCut(a, y - h)) / (2 * h)) * nr;
+      }
+      const m = 1 / Math.hypot(nr, ny + nb, na_);
+      const rr = r - cut;
+      pos.push(rr * s, y, rr * c);
+      nor.push((nr * s + na_ * c) * m, (ny + nb) * m, (nr * c - na_ * s) * m);
       uv.push(0, -1);
-      ao.push(sh);
+      ao.push(sh * (1 - clamp(cut / 0.31, 0, 1) * 0.42));
       if (j && i) {
         const p = (j - 1) * (N + 1) + i - 1;
         const q = p + N + 1;
         idx.push(p, p + 1, q, p + 1, q + 1, q);
       }
-    }
+    });
   });
   capCache = {
     position: new Float32Array(pos),
@@ -404,7 +454,7 @@ function noise(seed) {
 
 // Writes the number with a marker pen into the box (x, y, w, h), all in cm on the sheet.
 function writeNumber(ctx, value, x, y, w, h) {
-  const text = String(Math.max(0, Math.trunc(Number(value) || 0)));
+  const text = String(Math.max(0, Math.trunc(Number(value) || 0))).padStart(3, '0');
   const slant = 0.13;
   let size = h * 0.74;
   const step = 0.76;
@@ -442,11 +492,18 @@ function writeNumber(ctx, value, x, y, w, h) {
 
 const FONT = '"Inter Tight", "Helvetica Neue", Arial, sans-serif';
 const FONT_PROBE = '600 40px "Inter Tight"';
-const PRINT_TEXT = 'Edition 00 No. Liquid chalk 100 ml';
+const PRINT_TEXT = 'PERFORMANCE LIQUID CHALK 100ml / 3.4 fl oz';
+
+const BACK_HEAD = ['DESIGNED TO BOOST GRIP,', 'REDUCE SWEAT AND PUSH', 'PERFORMANCE PAST YOUR', 'LIMITS.'];
+const BACK_SMALL = [
+  [8.7, ['SHAKE WELL BEFORE USE.', 'APPLY A SMALL AMOUNT TO (DRY) HANDS, RUB EVENLY, LET IT', 'DRY AND CLOSE CAP TIGHTLY AFTER USE.']],
+  [8.12, ['INGREDIENTS:', 'MAGNESIUM CARBONATE, AQUA, SD ALCOHOL, CARBOMER,', 'HYDROXYPROPYLCELLULOSE, BENZOIN RESIN, COLOPHONY']],
+  [7.54, ['WARNINGS:', 'FOR EXTERNAL USE ONLY. AVOID CONTACT WITH EYES', 'OR BROKEN SKIN. KEEP OUT OF REACH OF CHILDREN. DO', 'NOT EXPOSE TO FIRE OR HEAT.']],
+];
 
 // The print sheet: red channel = printed ink, green channel = marker pen. Colours are mixed in the shader, so the
 // artwork stays a clean mask (sharp edges, correct mipmaps, no colour fringes).
-function drawSheet(canvas, { number, variant }) {
+function drawSheet(canvas, { number }) {
   const px = canvas.width / GIRTH;
   const ctx = canvas.getContext('2d', { willReadFrequently: false });
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -458,62 +515,71 @@ function drawSheet(canvas, { number, variant }) {
   const back = GIRTH * 0.75;
   const INK = '#f00';
 
-  const paths = (list, box, cx, cy, width, turn = 0) => {
+  // Official paths, centred on (cx, cy), `width` cm wide; with `line` only their outline, that many cm thick.
+  const paths = (list, box, cx, cy, width, line = 0) => {
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(turn);
     const s = width / box[0];
     ctx.scale(s, s);
     ctx.translate(-box[0] / 2, -box[1] / 2);
     ctx.fillStyle = INK;
-    for (const d of list) ctx.fill(new Path2D(d));
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = line / s;
+    ctx.lineJoin = 'round';
+    for (const d of list) {
+      if (line) ctx.stroke(new Path2D(d));
+      else ctx.fill(new Path2D(d));
+    }
     ctx.restore();
   };
-  const text = (str, x, y, size, weight, align) => {
+  // One line of text, scaled so that it is exactly `width` cm wide (or `size` cm high, whichever is given).
+  const text = (str, x, y, { size, width, weight, align }) => {
     // Drawn in large units and scaled down: canvas text gets unreliable at font sizes near 1px.
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(0.01, 0.01);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ctx.font = `${weight} 100px ${FONT}`;
+    const k = width ? width / ctx.measureText(str).width : size / 100;
+    ctx.scale(k, k);
     ctx.fillStyle = INK;
-    ctx.font = `${weight} ${size * 100}px ${FONT}`;
     ctx.textAlign = align;
     ctx.textBaseline = 'alphabetic';
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.fillText(str, 0, 0);
     ctx.restore();
   };
 
   ctx.setTransform(px, 0, 0, px, 0, 0);
-  // Front: mark, wordmark top to bottom, contents.
-  paths(MARK_PATHS, MARK_BOX, front, Y(12.75), 1.32);
-  paths(WORD_PATHS, WORD_BOX, front, Y(7.95), 7.3, Math.PI / 2);
-  text('Liquid chalk\u2002100 ml', front, Y(3.36), 0.25, 600, 'center');
+  // Front: the outlined mark behind the wordmark, contents below.
+  paths(MARK_PATHS, MARK_BOX, front, Y(9.07), 3, 0.024);
+  paths(WORD_PATHS, WORD_BOX, front, Y(9.15), 3.16);
+  text('PERFORMANCE LIQUID CHALK', front, Y(8.76), { width: 2.66, weight: 700, align: 'center' });
+  text('100ml / 3.4 fl oz', front, Y(4.85), { width: 1.62, weight: 600, align: 'center' });
 
   // Back.
-  const w = 3.3;
-  const left = back - w / 2;
-  const base = Y(8.2); // baseline of the second line
-  text('Edition 00', left, base - 1.2, 0.5, 600, 'left');
-  text('No.', left, base, 0.5, 600, 'left');
-  const fx = left + 1.0;
-  const fw = w - 1.0;
-  const fh = 1.1;
-  const fy = base - 0.182 - fh / 2; // centred on the cap height of the text
-  ctx.fillStyle = INK;
-  ctx.strokeStyle = INK;
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(fx, fy, fw, fh, 0.05);
-  else ctx.rect(fx, fy, fw, fh);
-  if (variant === 'white') {
-    ctx.lineWidth = 0.035;
-    ctx.stroke();
-  } else {
-    ctx.fill();
+  const left = back - 1.66;
+  paths(MARK_PATHS, MARK_BOX, back, Y(11.38), 1.44);
+  ctx.save();
+  ctx.font = `700 100px ${FONT}`;
+  const k = 3.3 / ctx.measureText(BACK_HEAD[2]).width;
+  ctx.restore();
+  BACK_HEAD.forEach((l, i) => text(l, left, Y(10.12 - i * 0.302), { size: k * 100, weight: 700, align: 'left' }));
+  ctx.save();
+  ctx.font = `600 100px ${FONT}`;
+  const ks = 3.24 / ctx.measureText(BACK_SMALL[0][1][1]).width;
+  ctx.restore();
+  for (const [y, lines] of BACK_SMALL) lines.forEach((l, i) => text(l, left, Y(y - i * 0.147), { size: ks * 100, weight: 600, align: 'left' }));
+  paths(WORD_PATHS, WORD_BOX, back, Y(4.99), 2.24);
+
+  // The number of the tube, by hand.
+  if (number !== null && number !== undefined) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = '#0f0';
+    ctx.translate(front, Y(4.38));
+    ctx.rotate(-0.05);
+    writeNumber(ctx, number, -0.8, -0.32, 1.6, 0.64);
+    ctx.restore();
   }
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = '#0f0';
-  writeNumber(ctx, number, fx, fy, fw, fh);
-  ctx.globalCompositeOperation = 'source-over';
 }
 
 /* ------------------------------------------------------------------ studio */
@@ -561,7 +627,7 @@ function buildStudio(renderer) {
 /* ------------------------------------------------------------------ material */
 
 function plastic(sheet, uniforms, isBody) {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: isBody ? 0.3 : 0.25, metalness: 0, dithering: true });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: isBody ? 0.44 : 0.47, metalness: 0, dithering: true });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms, { uSheet: { value: sheet } });
     sh.vertexShader = sh.vertexShader
@@ -581,7 +647,25 @@ uniform vec3 uBody;
 uniform vec3 uInk;
 uniform vec3 uMarker;
 uniform vec4 uLight;
-uniform float uEdge;`,
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + vec3(0.1, 0.7, 0.3));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+// Fine moulded grain: value noise in object space, so it never swims.
+float grain(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+// Distance to the edge of the label (negative inside), in cm. Both sides carry one.
+float labelEdge(vec2 sheet) {
+  vec2 q = vec2(abs(fract(sheet.x * 2.0) - 0.5) * LABEL_G * 0.5, abs(sheet.y * LABEL_G + LABEL_S - LABEL_C) );
+  q -= vec2(LABEL_W, LABEL_H) - LABEL_R;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - LABEL_R;
+}`,
       )
       .replace(
         '#include <map_fragment>',
@@ -590,7 +674,7 @@ uniform float uEdge;`,
 diffuseColor.rgb = max(mix(mix(uBody, uInk, print.r), uMarker, print.g) - uLight.z, 0.0);`
           : 'vec2 print = vec2(0.0); diffuseColor.rgb = max(uBody - uLight.z, 0.0);',
       )
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.46, print.r);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.5, max(print.r, print.g));')
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
@@ -603,12 +687,26 @@ float knurl = 1.0;
     sin(q.y * 3.7 + q.z * 2.1) + 0.5 * sin(q.x * 6.3 + q.y * 1.3)
   );
   normal = normalize(normal + (normalize(vAxisX) * wob.x + vec3(0.0, wob.y, 0.0)) * ${isBody ? '0.0055' : '0.0022'});
+  // Grain, faded out before it can alias.
+  float gpx = length(fwidth(vObj)) * ${isBody ? '34.0' : '46.0'};
+  float gk = (1.0 - smoothstep(0.35, 1.1, gpx)) * ${isBody ? '0.05' : '0.12'};
+  if (gk > 0.001) {
+    vec3 gp = vObj * ${isBody ? '34.0' : '46.0'};
+    normal = normalize(normal + (vec3(grain(gp), grain(gp + 31.7), grain(gp + 71.3)) - 0.5) * gk);
+  }
 ${
   isBody
-    ? `  // Fine vertical knurl of the heat seal. Analytic, faded out before it can alias.
-  const float pitch = 0.1;
+    ? `  // The label: same black, a little smoother, with a cut edge that catches the light.
+  float le = labelEdge(vSheet);
+  float lw = max(fwidth(le), 0.006);
+  float inside = 1.0 - smoothstep(-lw, lw, le);
+  roughnessFactor = mix(roughnessFactor, 0.5, inside);
+  float rim = (1.0 - smoothstep(0.0, lw * 1.2 + 0.012, abs(le)));
+  diffuseColor.rgb += rim * 0.05 * min(1.0, 0.02 / lw);
+  // Fine vertical knurl of the heat seal. Analytic, faded out before it can alias.
+  const float pitch = 0.088;
   float px = fwidth(vObj.x) / pitch;
-  float band = smoothstep(${(CRIMP_0 + 0.1).toFixed(3)}, ${(CRIMP_0 + 0.13).toFixed(3)}, vObj.y) * (1.0 - smoothstep(${(TOP - 0.09).toFixed(3)}, ${(TOP - 0.06).toFixed(3)}, vObj.y));
+  float band = smoothstep(${(CRIMP_0 + 0.1).toFixed(3)}, ${(CRIMP_0 + 0.13).toFixed(3)}, vObj.y) * (1.0 - smoothstep(${(TOP - 0.07).toFixed(3)}, ${(TOP - 0.045).toFixed(3)}, vObj.y));
   float keep = band * (1.0 - smoothstep(0.25, 0.6, px)) * step(0.5, vShade);
   float ph = vObj.x / pitch * 6.2831853;
   normal = normalize(normal + normalize(vAxisX) * sin(ph) * 0.42 * keep);
@@ -619,7 +717,7 @@ ${
 }`,
       )
       // vCalm: the wide flat faces would mirror a whole softbox at once and wash out the pink and the print; they get less.
-      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\niblIrradiance = mix(iblIrradiance, vec3(3.14159265), uLight.x) * uLight.y * (1.0 - mix(uEdge, max(uEdge, 0.42), print.r) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5));\nradiance *= uLight.w * (1.0 - 0.55 * vCalm);')
+      .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\niblIrradiance = mix(iblIrradiance, vec3(3.14159265), uLight.x) * uLight.y * (1.0 - 0.42 * print.r * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5));\nradiance *= uLight.w * (1.0 - 0.4 * vCalm);')
       .replace(
         '#include <aomap_fragment>',
         `#include <aomap_fragment>
@@ -627,12 +725,21 @@ reflectedLight.indirectDiffuse *= vShade * knurl;
 reflectedLight.indirectSpecular *= vShade * vShade;`,
       );
   };
+  m.defines = {
+    ...m.defines,
+    LABEL_G: GIRTH.toFixed(5),
+    LABEL_S: SHEET_0.toFixed(4),
+    LABEL_C: ((LABEL.y0 + LABEL.y1) / 2).toFixed(4),
+    LABEL_W: (LABEL.w / 2).toFixed(4),
+    LABEL_H: ((LABEL.y1 - LABEL.y0) / 2).toFixed(4),
+    LABEL_R: LABEL.r.toFixed(4),
+  };
   m.customProgramCacheKey = () => (isBody ? 'tube-body' : 'tube-cap');
   return m;
 }
 
 const SHADOW_FRAG = /* glsl */ `
-#define RIM ${(R - 0.03).toFixed(3)}
+#define RIM ${(CAP_R - 0.12).toFixed(3)}
 varying vec2 vP;
 uniform vec3 uTint;
 uniform float uFade;
@@ -690,7 +797,6 @@ function createStage(canvas, o) {
     uInk: { value: new THREE.Color() },
     uMarker: { value: new THREE.Color() },
     uLight: { value: new THREE.Vector4() },
-    uEdge: { value: 0 },
   };
   const bodyMat = plastic(sheet, uniforms, true);
   const capMat = plastic(sheet, uniforms, false);
@@ -717,19 +823,18 @@ function createStage(canvas, o) {
   shadow.renderOrder = -1;
   scene.add(shadow);
 
-  const st = { number: o.number, variant: VARIANTS[o.variant] ? o.variant : 'black', pxPerCm: 40 };
+  const st = { number: o.number, pxPerCm: 40 };
 
   const redraw = () => {
     drawSheet(sheetCanvas, st);
     sheet.needsUpdate = true;
   };
   const colours = () => {
-    const v = VARIANTS[st.variant];
+    const v = LOOK;
     uniforms.uBody.value.set(v.body);
     uniforms.uInk.value.set(v.ink);
     uniforms.uMarker.value.set(v.marker);
     uniforms.uLight.value.set(v.even, v.level, v.sheen, v.gloss);
-    uniforms.uEdge.value = v.edge;
     shadowMat.uniforms.uTint.value.set(v.shadow);
   };
   const setTilt = (t) => {
@@ -770,12 +875,6 @@ function createStage(canvas, o) {
     },
     setNumber: (n) => {
       st.number = n;
-      redraw();
-    },
-    setVariant: (v) => {
-      if (!VARIANTS[v]) return;
-      st.variant = v;
-      colours();
       redraw();
     },
     relight: () => {
@@ -819,17 +918,16 @@ function loadFont() {
  *
  * @param {HTMLElement} host
  * @param {object} [options]
- * @param {number} [options.number=17]         hand-written number on the back
+ * @param {number} [options.number=47]  number written on the front by hand; null leaves it off
  * @param {boolean} [options.autoRotate=true]  slow idle rotation (never with prefers-reduced-motion)
  * @param {number} [options.angle=0]           start angle in radians: 0 = front, Math.PI = back
  * @param {boolean} [options.interactive=true] horizontal drag with inertia, left/right arrow keys
  * @param {number} [options.tilt=0]            lean in the picture plane in radians, positive = to the right
  * @param {number} [options.fit=0.86]          share of the host (height or width, whichever is tighter) the tube fills
- * @param {'pink'|'white'|'black'} [options.variant='black']
  */
 export function mountTube(host, options = {}) {
-  const o = { number: 17, autoRotate: true, angle: 0, interactive: true, tilt: 0, fit: 0.86, variant: 'black', ...options };
-  const idle = { setNumber() {}, setAngle() {}, setAutoRotate() {}, setVariant() {}, render() {}, dispose() {} };
+  const o = { number: 47, autoRotate: true, angle: 0, interactive: true, tilt: 0, fit: 0.86, ...options };
+  const idle = { setNumber() {}, setAngle() {}, setAutoRotate() {}, render() {}, dispose() {} };
   if (!host) return idle;
 
   const canvas = document.createElement('canvas');
@@ -1057,7 +1155,7 @@ export function mountTube(host, options = {}) {
   });
 
   return {
-    /** New hand-written number on the back. */
+    /** New hand-written number on the front, null for none. */
     setNumber(n) {
       if (gone) return;
       o.number = n;
@@ -1085,13 +1183,6 @@ export function mountTube(host, options = {}) {
       blend = 0;
       wake();
     },
-    /** 'pink' | 'white' | 'black' */
-    setVariant(v) {
-      if (gone) return;
-      stage.setVariant(v);
-      dirty = true;
-      wake();
-    },
     /** Draw right now, even off screen. */
     render: draw,
     dispose() {
@@ -1112,7 +1203,7 @@ let queue = Promise.resolve();
 
 /**
  * One still picture as a PNG data URL with a transparent background. Takes the same options as mountTube
- * (number, angle, tilt, fit, variant). Snapshots run one after another. Resolves to '' if WebGL is not available.
+ * (number, angle, tilt, fit). Snapshots run one after another. Resolves to '' if WebGL is not available.
  *
  * @returns {Promise<string>}
  */
@@ -1123,7 +1214,7 @@ export function tubeSnapshot(opts = {}, w = 600, h = 1000) {
     const ss = Math.max(1, Math.min(2, 4096 / Math.max(w, h)));
     let stage;
     try {
-      const o = { number: 17, angle: 0, tilt: 0, fit: 0.86, variant: 'black', ...opts };
+      const o = { number: 47, angle: 0, tilt: 0, fit: 0.86, ...opts };
       stage = createStage(canvas, { ...o, sheet: Math.max(w, h) > 700 ? 3072 : 2048 });
       stage.resize(w, h, ss);
       stage.setAngle(o.angle || 0);
