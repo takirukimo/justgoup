@@ -77,6 +77,14 @@ const makers = {
     const { mountIbex } = await import('./ibex.js');
     return () => mountIbex(host, { tone: 'chalk', angle: -0.5 });
   },
+  async uses(host) {
+    const { mountUses } = await import('./uses.js');
+    return async () => {
+      const api = await mountUses(host, { base: './img/', use: uses.id, onMuch: () => uses.much(true) });
+      uses.ready(api);
+      return { dispose() { uses.api = null; api.dispose(); } };
+    };
+  },
 };
 function watch3d(view) {
   watcher?.disconnect();
@@ -86,19 +94,19 @@ function watch3d(view) {
       if (!e.isIntersecting) continue;
       watcher.unobserve(e.target);
       const host = e.target;
-      const kind = 'tube' in host.dataset ? 'tube' : 'peaks' in host.dataset ? 'peaks' : 'ibex';
+      const kind = 'tube' in host.dataset ? 'tube' : 'peaks' in host.dataset ? 'peaks' : 'uses' in host.dataset ? 'uses' : 'ibex';
       const m = { host, gone: false, thing: null };
       mounted.push(m);
       host.classList.remove('no-3d'); // a second try after a failed load
       makers[kind](host).then(async (make) => {
         if (m.gone) return;
         m.thing = await make();
-        if (m.gone) m.thing?.dispose?.(); else if (kind === 'ibex' && !host.classList.contains('no-3d')) host.classList.add('has-3d');
+        if (m.gone) m.thing?.dispose?.(); else if ((kind === 'ibex' || kind === 'uses') && !host.classList.contains('no-3d')) host.classList.add('has-3d');
       }).catch(() => host.classList.add('no-3d'));
     }
   };
   watcher = new IntersectionObserver(near, { rootMargin: '700px 0px' });
-  for (const h of $$('[data-tube], [data-peaks], [data-ibex]', view)) watcher.observe(h);
+  for (const h of $$('[data-tube], [data-peaks], [data-ibex], [data-uses]', view)) watcher.observe(h);
 }
 
 /* ---------------------------------------------------------------- pages */
@@ -238,6 +246,68 @@ function arrows(row, box) {
 }
 arrows($('.row'), $('.trio .arrows'));
 
+/* ---------------------------------------------------------------- what the chalk is for */
+
+const uses = {
+  ids: ['boulder', 'climb', 'crack', 'bar', 'rings'], id: 'boulder', api: null, seen: false, played: false,
+  host: $('[data-uses]'), tabs: $('.uses-tabs'), say: $('.uses-say'), pic: $('.uses-pic'), live: $('[data-uses-live]'), hint: $('[data-uses-hint]'), button: $('.uses-tube'),
+  draw() {
+    this.tabs.replaceChildren(...this.ids.map((u) => el('button', { type: 'button', text: t(`uses.${u}`), 'data-use': u, onclick: () => this.pick(u) })));
+    // All five texts lie on top of each other, so the page keeps its height when another one is shown.
+    this.say.replaceChildren(...this.ids.map((u) => el('div', { 'data-use': u }, el('h3', { text: t(`uses.${u}.h`) }), el('p', { text: t(`uses.${u}.p`) }))));
+    if (!this.pic.children.length) {
+      this.pic.append(...this.ids.map((u) => el('img', { 'data-use': u, width: 1638, height: 2048, loading: 'lazy', decoding: 'async', sizes: '(min-width: 900px) 36vw, 100vw', srcset: `img/use-${u}-s.webp 800w, img/use-${u}.webp 1638w`, src: `img/use-${u}-s.webp` })));
+    }
+    for (const i of this.pic.children) i.alt = t(`alt.use-${i.dataset.use}`);
+    this.mark();
+    this.much(false);
+  },
+  mark() {
+    for (const b of this.tabs.children) b.setAttribute('aria-pressed', b.dataset.use === this.id);
+    for (const n of [...this.say.children, ...this.pic.children]) n.classList.toggle('on', n.dataset.use === this.id);
+  },
+  much(yes) {
+    this.hint.textContent = t(yes ? 'uses.much' : 'uses.hint');
+    this.hint.classList.toggle('loud', yes);
+    if (yes) this.live.textContent = t('uses.much');
+  },
+  pick(id) {
+    this.id = id;
+    this.played = true;
+    this.mark();
+    this.much(false);
+    this.live.textContent = `${t(`uses.${id}.h`)}. ${t(`uses.${id}.p`)}`;
+    this.api?.show(id);
+  },
+  ready(api) {
+    this.api = api;
+    this.cover();
+    if (this.played) api.show(this.id); else this.first();
+  },
+  first() { if (this.api && this.seen && !this.played) { this.played = true; this.api.show(this.id); } },
+  cover() { // the button lies exactly on the tube
+    const b = this.api?.tube;
+    if (b) Object.assign(this.button.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
+  },
+};
+onLang.push(() => uses.draw());
+new ResizeObserver(() => requestAnimationFrame(() => uses.cover())).observe(uses.host);
+new IntersectionObserver(([e]) => { uses.seen = e.isIntersecting; uses.first(); }, { threshold: 0.6 }).observe(uses.host);
+{
+  const b = uses.button;
+  const down = () => { uses.much(false); uses.played = true; uses.api?.press(); };
+  const up = () => uses.api?.release();
+  b.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    try { b.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone */ }
+    down();
+  });
+  for (const end of ['pointerup', 'pointercancel']) b.addEventListener(end, up);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  b.addEventListener('click', (e) => { if (e.detail === 0) { down(); up(); } }); // keyboard
+  $('.uses-wash').addEventListener('click', () => { uses.much(false); uses.played = true; uses.api?.wash(); });
+}
+
 /* ---------------------------------------------------------------- mountains */
 
 const peaks = {
@@ -325,14 +395,19 @@ const PICS = {
   gym: { alt: 'alt.gym', size: 'l', cat: 'boulder', w: 2048, h: 1360, s: 1000 },
   'ibex-dawn': { alt: 'alt.dawn', size: 'l', cat: 'mount', w: 2048, h: 1152, s: 1000, story: 'story-ibex' },
   'lever-lake': { alt: 'alt.lever', cat: 'cali', w: 1638, h: 2048, s: 800 },
+  'use-bar': { alt: 'alt.use-bar', cat: 'cali', w: 1638, h: 2048, s: 800 },
+  'use-rings': { alt: 'alt.use-rings', cat: 'cali', w: 1638, h: 2048, s: 800 },
+  'use-climb': { alt: 'alt.use-climb', cat: 'climb', w: 1638, h: 2048, s: 800 },
+  'use-crack': { alt: 'alt.use-crack', cat: 'climb', w: 1638, h: 2048, s: 800 },
+  'use-boulder': { alt: 'alt.use-boulder', cat: 'boulder', w: 1638, h: 2048, s: 800 },
   brush: { alt: 'alt.brush', cat: 'boulder', w: 1638, h: 2048, s: 800, story: 'story-clean-rock' },
   still: { alt: 'alt.still', cat: 'chalk', w: 1638, h: 2048, s: 800 },
   'real-flatlay': { alt: 'alt.flatlay', cat: 'chalk', w: 1392, h: 1684, s: 744 },
   'hero-tall': { alt: 'alt.hero', cat: 'boulder', w: 1152, h: 2048, s: 563 },
 };
 const STORIES = { 'story-ibex': ['s3.title', 'mount'], 'story-liquid-chalk': ['s1.title', 'chalk'], 'story-clean-rock': ['s2.title', 'boulder'] };
-const FEED = ['ibex-wall', 'story-ibex', 'one-arm', 'squeeze', 'clap', 'story-liquid-chalk', 'climb-arete', 'approach', 'real-pair', 'boulder-forest', 'gym',
-  'ibex-dawn', 'lever-lake', 'story-clean-rock', 'brush', 'still', 'real-flatlay', 'hero-tall'];
+const FEED = ['ibex-wall', 'story-ibex', 'one-arm', 'squeeze', 'clap', 'story-liquid-chalk', 'climb-arete', 'use-rings', 'approach', 'real-pair', 'boulder-forest', 'use-climb', 'gym',
+  'use-bar', 'ibex-dawn', 'lever-lake', 'use-crack', 'story-clean-rock', 'brush', 'still', 'use-boulder', 'real-flatlay', 'hero-tall'];
 const HOME = ['ibex-wall', 'story-ibex', 'one-arm', 'real-pair', 'story-liquid-chalk', 'gym'];
 let filter = 'all';
 
@@ -362,7 +437,8 @@ function drawFeed() {
   const show = FEED.filter((id) => filter === 'all' || (PICS[id]?.cat || STORIES[id][1]) === filter);
   const two = show.length === 2;
   $('[data-grid=feed]').classList.toggle('two', two);
-  $('[data-grid=feed]').replaceChildren(...tiles(show, two));
+  $('[data-grid=feed]').classList.toggle('three', show.length === 3);
+  $('[data-grid=feed]').replaceChildren(...tiles(show, two || show.length === 3));
   $('[data-grid=home]').replaceChildren(...tiles(HOME));
 }
 onLang.push(drawFeed);

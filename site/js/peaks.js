@@ -1,4 +1,5 @@
-// Swiss mountains as a chalk block model: real terrain (swisstopo swissALTI3D), cut out like a plaster maquette.
+// Swiss mountains as a block cut out of the landscape: real terrain (swisstopo swissALTI3D). Snow, rock and grass are not in the data,
+// they are worked out from slope and height.
 // Data comes from site/data (see site/tools/build-peaks.py). Axes: x = east, y = up, z = south; nothing is mirrored.
 //
 //   const peaks = await mountPeaks(host, { base: './data/', initial: 'matterhorn', autoRotate: true, onChange(peak) {} });
@@ -80,24 +81,38 @@ const FRAG = /* glsl */`
   uniform sampler2D rA, rB;                // slope east, slope north, sky view
   uniform sampler2DArray sA, sB;           // horizon angle per direction
   uniform vec4 winA, winB;
+  uniform vec2 levA, levB;
   uniform float t;
   varying vec2 vG;
   varying vec3 vP;
   varying vec2 vWall;
   ${SKY}
-  const vec3 CHALK = vec3(1.0, 0.985, 0.98);
-  const vec3 SHADE = vec3(0.560, 0.055, 0.088);  // what the pink room throws into the shade
-  const vec3 DEEP = vec3(0.200, 0.010, 0.024);
+  // Linear colours. Snow lies where the ground is flat enough to hold it, higher up on steeper ground too; the rest is rock.
+  const vec3 SNOW = vec3(0.94, 0.96, 1.0);
+  const vec3 ROCK = vec3(0.215, 0.190, 0.172);
+  const vec3 DARK = vec3(0.098, 0.090, 0.088);
+  const vec3 GRASS = vec3(0.150, 0.150, 0.075);
+  const vec3 SUN = vec3(1.06, 1.0, 0.93);
+  const vec3 AIR = vec3(0.30, 0.37, 0.50);
 
-  vec3 plaster(vec3 n, float sky, float sun) {
+  float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+  vec3 ground(vec3 n, float sky, float metres) {
+    float ragged = soft(vG * 46.0) * 0.5 + soft(vG * 130.0) * 0.32 + soft(vG * 390.0) * 0.18 - 0.5;
+    float line = smoothstep(2350.0, 3500.0, metres + ragged * 700.0);            // little snow low down, a lot at the top
+    float hold = mix(0.93, 0.60, line);                                         // how flat it has to be
+    float snow = smoothstep(hold - 0.05, hold + 0.05, n.y + ragged * 0.16) * smoothstep(0.02, 0.30, line);
+    float band = soft(vec2(metres * 0.021 + ragged * 1.6, 3.0)) * 0.6 + soft(vG * 210.0) * 0.4;   // layers in the rock
+    vec3 rock = mix(DARK, ROCK, band) * mix(0.75, 1.12, smoothstep(0.3, 0.9, sky));
+    rock = mix(rock, GRASS, (1.0 - smoothstep(2250.0, 2750.0, metres + ragged * 500.0)) * smoothstep(0.62, 0.80, n.y));
+    return mix(rock, SNOW, snow);
+  }
+  vec3 daylight(vec3 colour, vec3 n, float sky, float sun) {
     float key = max(dot(n, light), 0.0) * sun;
-    float open = smoothstep(0.32, 0.96, sky);
+    float open = smoothstep(0.25, 0.98, sky);
     vec3 fillDir = normalize(vec3(-light.x, 0.7, -light.z));
     float fill = max(dot(n, fillDir), 0.0);
-    vec3 shade = mix(DEEP, SHADE, open * (0.20 + 0.80 * fill));
-    float lit = 1.0 - pow(1.0 - min(key * 1.04, 1.0), 1.85);
-    vec3 rise = vec3(pow(lit, 0.42), lit, pow(lit, 0.94));          // half tones stay pink, never grey
-    return mix(shade, CHALK * mix(vec3(0.86, 0.60, 0.64), vec3(1.0), open), rise);
+    return min(colour * (SUN * key * 1.32 + AIR * open * (0.42 + 0.62 * fill)), 1.0);
   }
   /** Adds one mountain's normal, sky view and sunlight with weight w. */
   void read(sampler2D r, sampler2DArray s, vec4 win, float w, inout vec3 n, inout vec2 k) {
@@ -115,13 +130,16 @@ const FRAG = /* glsl */`
     vec3 c;
     if (dot(vWall, vWall) > 0.25) {
       vec3 n = normalize(vec3(vWall.x, 0.05, vWall.y));   // tipped a touch to the sky so that the cut reads
-      c = plaster(n, 0.82 + 0.15 * smoothstep(0.0, 0.12, vP.y), 0.87);
+      float layer = soft(vec2(vP.y * 90.0 + soft(vec2(dot(vP.xz, vec2(1.0)) * 9.0, 1.0)) * 5.0, 7.0));
+      c = daylight(mix(DARK, ROCK, 0.25 + 0.5 * layer) * 0.8, n, 0.82 + 0.15 * smoothstep(0.0, 0.12, vP.y), 0.87);
     } else {
       vec3 n = vec3(0.0);
       vec2 k = vec2(0.0);
       if (t < 1.0) read(rA, sA, winA, 1.0 - t, n, k);
       if (t > 0.0) read(rB, sB, winB, t, n, k);
-      c = plaster(normalize(n), k.x, k.y);
+      n = normalize(n);
+      vec2 lev = mix(levA, levB, t);
+      c = daylight(ground(n, k.x, lev.x + vP.y / lev.y), n, k.x, k.y);
     }
     gl_FragColor = vec4(min(c + (hash(gl_FragCoord.xy) - 0.5) * 0.006, 1.0), 1.0);
     #include <colorspace_fragment>
